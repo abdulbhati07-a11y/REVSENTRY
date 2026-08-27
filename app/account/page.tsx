@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CreditCard, LogOut } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { Reveal, RevealGroup } from '@/components/motion/Reveal';
+import { SplitText } from '@/components/motion/SplitText';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { cn } from '@/lib/utils';
@@ -20,6 +22,14 @@ type Account = {
   store: { shopDomain: string; connected: boolean; dropThresholdPct: number } | null;
 };
 
+/**
+ * /account - a settings desk. The three panels arrive in depth, one behind the
+ * next, and the fields inside the alert panel stagger down as the panel lands,
+ * so the page assembles itself rather than appearing all at once.
+ *
+ * No parallax and nothing pinned: this is a form, and controls must never move
+ * under a cursor that is reaching for them.
+ */
 export default function AccountPage() {
   const router = useRouter();
   const [acct, setAcct] = useState<Account | null>(null);
@@ -103,17 +113,28 @@ export default function AccountPage() {
           <ArrowLeft size={14} /> Back to dashboard
         </Link>
 
-        <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">Account</h1>
-        <TechnicalLabel dot className="mt-3 text-ember-bright">
-          SETTINGS · ALERTS · BILLING
-        </TechnicalLabel>
+        <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">
+          <SplitText text="Account" immediate delay={0.18} />
+        </h1>
+        <Reveal variant="fade" immediate delay={0.45}>
+          <TechnicalLabel dot className="mt-3 text-ember-bright">
+            SETTINGS · ALERTS · BILLING
+          </TechnicalLabel>
+        </Reveal>
 
-        {/* PLACEHOLDER_BODY */}
         <div className="mt-10 flex flex-col gap-5">
           {/* Plan + store overview */}
-          <GlassPanel accent className="p-6">
+          <Reveal variant="depth" immediate delay={0.55}>
+            <GlassPanel accent hover sheen className="p-6">
             <TechnicalLabel className="mb-4 text-bone-soft">OVERVIEW</TechnicalLabel>
-            <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+            <RevealGroup
+              as="dl"
+              variant="rise"
+              immediate
+              delay={0.85}
+              stagger={0.06}
+              className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2"
+            >
               <Row label="EMAIL" value={acct?.email ?? '—'} />
               <Row label="STORE" value={acct?.storeName ?? '—'} />
               <Row label="PLAN" value={acct?.plan ?? 'No plan'} />
@@ -129,15 +150,23 @@ export default function AccountPage() {
                     : 'Not connected'
                 }
               />
-            </dl>
-          </GlassPanel>
+            </RevealGroup>
+            </GlassPanel>
+          </Reveal>
 
           {/* Alert routing + sensitivity */}
-          <GlassPanel accent glow className="p-6">
+          <Reveal variant="depth" immediate delay={0.72}>
+            <GlassPanel accent glow hover className="p-6">
             <TechnicalLabel dot className="mb-5 text-ember-bright">
               ALERT SETTINGS
             </TechnicalLabel>
-            <div className="flex flex-col gap-4">
+            <RevealGroup
+              variant="rise"
+              immediate
+              delay={1}
+              stagger={0.07}
+              className="flex flex-col gap-4"
+            >
               <Field
                 label="ALERT EMAIL"
                 type="email"
@@ -152,7 +181,7 @@ export default function AccountPage() {
                 value={alertPhone}
                 onChange={(e) => setAlertPhone(e.target.value)}
               />
-              <label className="flex flex-col gap-2">
+              <label className="flex flex-col gap-2" data-reveal-child>
                 <span className="tech-label text-[0.55rem] text-bone-mute">
                   DROP THRESHOLD · {threshold}%
                 </span>
@@ -191,14 +220,17 @@ export default function AccountPage() {
                   status === 'saving' && 'cursor-not-allowed opacity-60',
                 )}
                 data-cursor="expand"
+                data-reveal-child
               >
                 {status === 'saving' ? 'SAVING…' : 'SAVE SETTINGS'}
               </button>
-            </div>
-          </GlassPanel>
+            </RevealGroup>
+            </GlassPanel>
+          </Reveal>
 
           {/* Billing + session */}
-          <GlassPanel accent className="p-6">
+          <Reveal variant="depth" delay={0.06}>
+            <GlassPanel accent hover sheen className="p-6">
             <TechnicalLabel className="mb-5 text-bone-soft">BILLING &amp; SESSION</TechnicalLabel>
             <div className="flex flex-col gap-3 sm:flex-row">
               <button
@@ -230,7 +262,8 @@ export default function AccountPage() {
                 to enable the portal.
               </p>
             )}
-          </GlassPanel>
+            </GlassPanel>
+          </Reveal>
         </div>
       </section>
     </PageShell>
@@ -239,7 +272,7 @@ export default function AccountPage() {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1" data-reveal-child>
       <span className="tech-label text-[0.5rem] text-bone-mute">{label}</span>
       <span className="text-sm text-bone">{value}</span>
     </div>
@@ -251,7 +284,7 @@ function Field({
   ...props
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className="flex flex-col gap-2">
+    <label className="flex flex-col gap-2" data-reveal-child>
       <span className="tech-label text-[0.55rem] text-bone-mute">{label}</span>
       <input
         {...props}

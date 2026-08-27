@@ -1,7 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { EASE } from '@/lib/animations';
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { seeded } from '@/lib/utils';
+
+if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 interface SignalGraphProps {
   points?: number;
@@ -9,13 +15,29 @@ interface SignalGraphProps {
   seed?: number;
   /** Highlight a dip near the end to echo the "revenue velocity" story. */
   dip?: boolean;
+  /**
+   * Draw the line on when the chart scrolls into view. Opt-in: on the landing
+   * page the same chart is part of a still product shot inside the 3D scene.
+   */
+  animate?: boolean;
 }
 
 /**
  * An elegant area/line chart drawn as inline SVG. Deterministic (seeded) so it
  * renders identically on server and client — no hydration mismatch.
+ *
+ * With `animate`, the stroke draws itself from left to right, the fill washes in
+ * behind it and the head marker lands last. The dash offset is applied before
+ * the first paint, so the chart never flashes complete-then-empty.
  */
-export function SignalGraph({ points = 40, height = 120, seed = 7, dip = true }: SignalGraphProps) {
+export function SignalGraph({
+  points = 40,
+  height = 120,
+  seed = 7,
+  dip = true,
+  animate = false,
+}: SignalGraphProps) {
+  const root = useRef<SVGSVGElement>(null);
   const { line, area, dot } = useMemo(() => {
     const w = 320;
     const h = height;
@@ -46,8 +68,47 @@ export function SignalGraph({ points = 40, height = 120, seed = 7, dip = true }:
     return { line, area, dot };
   }, [points, height, seed, dip]);
 
+  useIsomorphicLayoutEffect(() => {
+    const svg = root.current;
+    if (!svg || !animate) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const stroke = svg.querySelector<SVGPathElement>('[data-line]');
+    const fill = svg.querySelector<SVGPathElement>('[data-area]');
+    const head = svg.querySelector<SVGCircleElement>('[data-head]');
+    const halo = svg.querySelector<SVGCircleElement>('[data-halo]');
+    if (!stroke) return;
+
+    const len = stroke.getTotalLength();
+
+    const ctx = gsap.context(() => {
+      gsap.set(stroke, { strokeDasharray: len, strokeDashoffset: len });
+      if (fill) gsap.set(fill, { opacity: 0 });
+      if (head) gsap.set(head, { opacity: 0, scale: 0.4, transformOrigin: 'center' });
+      if (halo) gsap.set(halo, { opacity: 0, scale: 0.4, transformOrigin: 'center' });
+
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: svg, start: 'top 88%' },
+      });
+      tl.to(stroke, {
+        strokeDashoffset: 0,
+        duration: 1.8,
+        ease: EASE.cinematic,
+        // Leave no inline dash behind, so a resize cannot clip the finished line.
+        clearProps: 'strokeDasharray,strokeDashoffset',
+      });
+      if (fill) tl.to(fill, { opacity: 1, duration: 1.1, ease: 'sine.inOut' }, 0.35);
+      if (head) tl.to(head, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }, 1.35);
+      // The halo rests at half opacity, matching the static chart.
+      if (halo) tl.to(halo, { opacity: 0.5, scale: 1, duration: 0.7, ease: 'power2.out' }, 1.45);
+    }, svg);
+
+    return () => ctx.revert();
+  }, [animate, line]);
+
   return (
     <svg
+      ref={root}
       viewBox={`0 0 320 ${height}`}
       className="h-full w-full"
       preserveAspectRatio="none"
@@ -64,10 +125,10 @@ export function SignalGraph({ points = 40, height = 120, seed = 7, dip = true }:
           <stop offset="100%" stopColor="#FF8A24" />
         </linearGradient>
       </defs>
-      <path d={area} fill={`url(#sg-fill-${seed})`} />
-      <path d={line} fill="none" stroke={`url(#sg-line-${seed})`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <circle cx={dot[0]} cy={dot[1]} r="2.5" fill="#FF8A24" />
-      <circle cx={dot[0]} cy={dot[1]} r="5" fill="none" stroke="#FF8A24" strokeWidth="0.75" opacity="0.5" />
+      <path data-area d={area} fill={`url(#sg-fill-${seed})`} />
+      <path data-line d={line} fill="none" stroke={`url(#sg-line-${seed})`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <circle data-head cx={dot[0]} cy={dot[1]} r="2.5" fill="#FF8A24" />
+      <circle data-halo cx={dot[0]} cy={dot[1]} r="5" fill="none" stroke="#FF8A24" strokeWidth="0.75" opacity="0.5" />
     </svg>
   );
 }

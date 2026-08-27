@@ -3,6 +3,11 @@ import { Activity, BellRing, Brain, Cable, Gauge, ShieldCheck } from 'lucide-rea
 import { PageShell, PageHeading } from '@/components/ui/PageShell';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
+import { Reveal, RevealGroup } from '@/components/motion/Reveal';
+import { Parallax } from '@/components/motion/Parallax';
+import { ScrollSection } from '@/components/motion/ScrollSection';
+import { SplitText } from '@/components/motion/SplitText';
+import { Magnetic } from '@/components/motion/Magnetic';
 import { HOW_IT_WORKS } from '@/lib/constants';
 
 export const metadata = {
@@ -45,68 +50,151 @@ const CAPABILITIES = [
 ];
 
 /**
- * /how-it-works — marketing explainer in the exact REVSENTRY vibe. Pure content,
- * no new mechanics; reuses PageShell chrome, GlassPanels and the HOW_IT_WORKS
- * steps so it reads as a native part of the site.
+ * /how-it-works — the explainer, and the one inner page where pinning genuinely
+ * earns its keep: the three-step flow is a sequence, so the section holds still
+ * while the reader advances through it, exactly like the landing page's system
+ * walkthrough. Everything below the pin returns to normal document flow.
  */
 export default function HowItWorksPage() {
   return (
     <PageShell>
-      <section className="mx-auto w-full max-w-[1600px] px-5 py-24 sm:px-8 md:py-32">
+      <section className="relative mx-auto w-full max-w-[1600px] px-5 py-24 sm:px-8 md:py-32">
         <PageHeading
           eyebrow="HOW IT WORKS · END TO END"
           title="FROM SIGNAL TO FIX."
           subtitle="REVSENTRY turns every sale into a signal, catches the drop the moment it starts, explains why, and tells you what to do — before it costs real money."
         />
+      </section>
 
-        {/* Three-step flow */}
-        <div className="mt-16 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {HOW_IT_WORKS.map((s) => (
-            <GlassPanel key={s.step} accent className="flex flex-col p-7">
-              <span className="display text-3xl text-ember-bright">{s.step}</span>
-              <span className="display mt-3 text-lg tracking-wider2 text-bone">{s.title}</span>
-              <p className="mt-2 text-sm leading-relaxed text-bone-soft">{s.body}</p>
-            </GlassPanel>
-          ))}
+      {/* Pinned three-step narrative. */}
+      <ScrollSection
+        pin
+        steps
+        exposeProgress
+        length="+=220%"
+        className="mx-auto w-full max-w-[1600px] overflow-hidden px-5 sm:px-8"
+      >
+        {/* Oversized numeral plane drifting behind the sequence. */}
+        <Parallax
+          y={-120}
+          ariaHidden
+          className="pointer-events-none absolute -left-4 top-6 select-none"
+        >
+          <span className="display text-mega leading-none text-bone/[0.02]">03</span>
+        </Parallax>
+
+        <div className="relative grid min-h-[70vh] grid-cols-1 items-center gap-10 py-16 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-16">
+          <div className="relative">
+            <TechnicalLabel dot className="text-ember-bright">
+              THE PIPELINE · THREE MOVES
+            </TechnicalLabel>
+            <h2 className="display mt-5 text-4xl leading-[1.05] tracking-wider2 text-bone sm:text-5xl">
+              <SplitText text={'ONE LOOP,\nRUNNING\nALL DAY.'} by="line" />
+            </h2>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-bone-soft">
+              Ingest, detect, explain. The loop never idles, so a drop that starts at 03:14
+              does not wait for your morning coffee to be noticed.
+            </p>
+
+            {/* Progress spine, driven by the section's own --progress property. */}
+            <div className="mt-8 h-px w-full overflow-hidden bg-bone/[0.07]" aria-hidden>
+              <div
+                className="h-full origin-left bg-gradient-to-r from-ember to-ember-bright"
+                style={{ transform: 'scaleX(var(--progress, 1))' }}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {HOW_IT_WORKS.map((s) => (
+              <GlassPanel
+                key={s.step}
+                data-step
+                accent
+                hover
+                sheen
+                className="group flex flex-col p-7 transition-[border-color] duration-700 data-[active=true]:border-ember/30"
+              >
+                <span className="display text-3xl text-ember-bright">{s.step}</span>
+                <span className="display mt-3 text-lg tracking-wider2 text-bone">{s.title}</span>
+                <p className="mt-2 text-sm leading-relaxed text-bone-soft">{s.body}</p>
+                {/* Draws across while this step is the active one. */}
+                <span
+                  className="mt-6 h-px w-0 bg-ember/70 transition-[width] duration-700 ease-cinematic group-data-[active=true]:w-full"
+                  aria-hidden
+                />
+              </GlassPanel>
+            ))}
+          </div>
         </div>
+      </ScrollSection>
 
-        {/* Capability grid */}
-        <div className="mt-20">
-          <TechnicalLabel dot className="mb-8 justify-center text-ember-bright">
-            EVERYTHING IN THE BOX
-          </TechnicalLabel>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="relative mx-auto w-full max-w-[1600px] px-5 pb-24 sm:px-8 md:pb-32">
+        {/* Capability grid — the widest fan-out on the site, so it arrives as a
+            soft-focus cascade rather than six identical cards popping in. */}
+        <div className="mt-24">
+          <Reveal variant="fade">
+            <TechnicalLabel dot className="mb-8 justify-center text-ember-bright">
+              EVERYTHING IN THE BOX
+            </TechnicalLabel>
+          </Reveal>
+
+          <RevealGroup
+            variant="blur"
+            stagger={0.09}
+            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {CAPABILITIES.map(({ icon: Icon, title, body }) => (
-              <GlassPanel key={title} accent className="flex flex-col p-6">
-                <Icon size={18} className="text-ember-bright" />
+              <GlassPanel
+                key={title}
+                data-reveal-child
+                accent
+                hover
+                sheen
+                className="group flex flex-col p-6"
+              >
+                <Icon
+                  size={18}
+                  className="text-ember-bright transition-transform duration-700 ease-cinematic group-hover:scale-110"
+                />
                 <span className="display mt-4 text-sm tracking-wider2 text-bone">{title}</span>
                 <p className="mt-2 text-sm leading-relaxed text-bone-soft">{body}</p>
               </GlassPanel>
             ))}
-          </div>
+          </RevealGroup>
         </div>
 
         {/* CTA */}
         <div className="mt-20 text-center">
           <h2 className="display text-3xl leading-tight text-bone sm:text-4xl">
-            Never miss a drop.
+            <SplitText text="Never miss a drop." />
           </h2>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link
-              href="/signup"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember px-8 display text-[0.78rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]"
-              data-cursor="expand"
-            >
-              START FREE →
-            </Link>
-            <Link
-              href="/pricing"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-bone/15 px-8 display text-[0.78rem] tracking-wider2 text-bone transition-colors hover:border-ember/60"
-              data-cursor="expand"
-            >
-              SEE PRICING
-            </Link>
-          </div>
+          <RevealGroup
+            variant="scale"
+            stagger={0.1}
+            className="mt-8 flex flex-wrap justify-center gap-4"
+          >
+            <Magnetic strength={0.2}>
+              <Link
+                href="/signup"
+                data-reveal-child
+                className="display inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember px-8 text-[0.78rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]"
+                data-cursor="expand"
+              >
+                START FREE →
+              </Link>
+            </Magnetic>
+            <Magnetic strength={0.2}>
+              <Link
+                href="/pricing"
+                data-reveal-child
+                className="display inline-flex h-12 items-center justify-center rounded-full border border-bone/15 px-8 text-[0.78rem] tracking-wider2 text-bone transition-colors hover:border-ember/60"
+                data-cursor="expand"
+              >
+                SEE PRICING
+              </Link>
+            </Magnetic>
+          </RevealGroup>
         </div>
       </section>
     </PageShell>

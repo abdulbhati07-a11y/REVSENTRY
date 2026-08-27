@@ -20,7 +20,7 @@ const config: Config = {
         bone: {
           DEFAULT: '#F3F1EB',
           soft: '#8A8781',
-          mute: '#55524E',
+          mute: '#7D7973',
         },
         ember: {
           DEFAULT: '#FF6A00',

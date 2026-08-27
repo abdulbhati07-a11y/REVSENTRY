@@ -18,6 +18,11 @@ type ActivityItem = { time: string; tag: string; text: string; tone: 'ok' | 'war
  * sized to sit on the 3D laptop screen; default renders the spacious version
  * used in the SYSTEM section. Metrics/status/activity default to the demo
  * constants but can be overridden with live data (see /app).
+ *
+ * `animate` turns on the product-UI micro-motion (counting KPIs, the chart
+ * drawing itself, the feed filling in). It is off by default because this same
+ * component is the still image on the landing page's 3D laptop screen — /app
+ * opts in.
  */
 export function Dashboard({
   screen = false,
@@ -25,12 +30,14 @@ export function Dashboard({
   statusLine = STATUS_LINE,
   activity,
   brandName = BRAND.name,
+  animate = false,
 }: {
   screen?: boolean;
   metrics?: KpiMetric[];
   statusLine?: StatusItem[];
   activity?: ActivityItem[];
   brandName?: string;
+  animate?: boolean;
 }) {
   return (
     <div
@@ -107,7 +114,7 @@ export function Dashboard({
           {/* KPI row */}
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {metrics.map(({ key, ...m }) => (
-              <Metric key={key} {...m} compact={screen} />
+              <Metric key={key} {...m} compact={screen} animateValue={animate} />
             ))}
           </div>
 
@@ -119,12 +126,12 @@ export function Dashboard({
                 <span className="text-[0.65rem] text-ember-bright">-8.4%</span>
               </div>
               <div className="min-h-[90px] flex-1">
-                <SignalGraph seed={11} />
+                <SignalGraph seed={11} animate={animate} />
               </div>
             </div>
             <div className="flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4">
               <span className="tech-label mb-2 text-bone-soft">ACTIVITY</span>
-              <ActivityFeed max={screen ? 4 : 5} items={activity} compact />
+              <ActivityFeed max={screen ? 4 : 5} items={activity} compact animate={animate} />
             </div>
           </div>
         </div>

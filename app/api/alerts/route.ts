@@ -7,13 +7,13 @@ export const dynamic = 'force-dynamic';
 
 /** Alert history for the signed-in user's store. */
 export async function GET() {
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
 
-  const store = findStoresByUser(user.id)[0];
+  const store = (await findStoresByUser(user.id))[0];
   if (!store) return NextResponse.json({ alerts: [], connected: false });
 
-  const alerts = getAlerts(store.id, 50).map((a) => ({
+  const alerts = (await getAlerts(store.id, 50)).map((a) => ({
     id: a.id,
     createdAt: a.createdAt,
     metric: a.metric,

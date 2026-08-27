@@ -161,6 +161,6 @@ export async function ingestOrders(store: Store, days = 45): Promise<number> {
   }
 
   const points = [...byDay.values()];
-  if (points.length) upsertMetrics(store.id, points);
+  if (points.length) await upsertMetrics(store.id, points);
   return points.length;
 }

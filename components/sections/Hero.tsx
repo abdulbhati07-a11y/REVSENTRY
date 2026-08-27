@@ -20,10 +20,13 @@ export function Hero({ ready }: { ready: boolean }) {
     if (!el) return;
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.set(el.querySelectorAll('.reveal-word-inner, [data-hero-fade]'), {
-        yPercent: 0,
-        opacity: 1,
-      });
+      // Every element that starts at opacity-0 must be revealed here, or it
+      // stays invisible for reduced-motion visitors ([data-hero-label] was
+      // missing from this list).
+      gsap.set(
+        el.querySelectorAll('.reveal-word-inner, [data-hero-fade], [data-hero-label]'),
+        { yPercent: 0, opacity: 1 },
+      );
       return;
     }
 

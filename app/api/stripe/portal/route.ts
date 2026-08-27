@@ -10,7 +10,7 @@ export async function POST() {
   if (!configured.stripe) {
     return NextResponse.json({ error: 'Billing is not configured.' }, { status: 501 });
   }
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user?.stripeCustomerId) {
     return NextResponse.json({ error: 'No billing account found.' }, { status: 400 });
   }

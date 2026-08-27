@@ -1,30 +1,82 @@
 'use client';
 
+import { useRef } from 'react';
 import Link from 'next/link';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLenis } from '@/hooks/useLenis';
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
+import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { CustomCursor } from '@/components/ui/CustomCursor';
 import { NoiseOverlay } from '@/components/ui/NoiseOverlay';
+import { SmartLink } from '@/components/ui/SmartLink';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
+import { AmbientGrid } from '@/components/motion/AmbientGrid';
+import { Magnetic } from '@/components/motion/Magnetic';
+import { Reveal } from '@/components/motion/Reveal';
+import { SplitText } from '@/components/motion/SplitText';
 import { Footer } from '@/components/sections/Footer';
 import { BRAND, NAV_LINKS } from '@/lib/constants';
+import { EASE } from '@/lib/animations';
 import { cn } from '@/lib/utils';
 
+if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
+
 /**
- * Shared chrome for the standalone pages (pricing, login, signup, app).
- * Keeps the exact REVSENTRY vibe — near-black canvas, ember wash, custom
- * cursor, film grain, monospaced technical labels — without mounting the heavy
- * scroll-driven 3D world that lives only on the landing experience.
+ * Shared chrome for the standalone pages (about, how it works, pricing, login,
+ * signup, app, alerts, account).
+ *
+ * Keeps the exact REVSENTRY vibe - near-black canvas, ember wash, custom
+ * cursor, film grain, monospaced technical labels - without mounting the heavy
+ * scroll-driven 3D world that lives only on the landing experience. The motion
+ * added here (ambient depth planes, a condensing header, the read-progress
+ * hairline) is scoped to this component, which the landing page does not use:
+ * it renders components/Experience.tsx and its own Navbar instead.
  */
 export function PageShell({
   children,
   showFooter = true,
   className,
+  ambient = true,
 }: {
   children: React.ReactNode;
   showFooter?: boolean;
   className?: string;
+  /** Turn off the drifting depth planes on pages that own their background. */
+  ambient?: boolean;
 }) {
   useLenis();
+  const headerRef = useRef<HTMLElement>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+
+    // The header enters once, from above, on every page load - the small beat
+    // that tells you a new scene has started.
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.fromTo(
+        el,
+        { yPercent: -100, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 1, ease: EASE.expo, delay: 0.1 },
+      );
+    }
+
+    // Condense past the first bit of scroll. A data attribute rather than React
+    // state, so scrolling never re-renders the tree.
+    const st = ScrollTrigger.create({
+      start: 'top -48',
+      end: 'max',
+      onToggle: (self) => {
+        el.dataset.scrolled = self.isActive ? 'true' : 'false';
+      },
+    });
+
+    return () => {
+      st.kill();
+      gsap.set(el, { clearProps: 'all' });
+    };
+  }, []);
 
   return (
     <>
@@ -40,77 +92,151 @@ export function PageShell({
         aria-hidden
       />
 
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-bone/5 bg-ink-900/50 backdrop-blur-md">
-        <nav className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8 md:h-20">
-          <Link
-            href="/"
-            className="display text-base tracking-wider2 text-bone md:text-lg"
-            data-cursor="expand"
-          >
-            {BRAND.name}
-          </Link>
-
-          <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 md:flex">
-            {NAV_LINKS.map((link) => (
-              <li key={link.label}>
-                <Link
-                  href={link.href}
-                  className="tech-label transition-colors duration-300 hover:text-bone"
-                  data-cursor="expand"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <Link
-            href="/signup"
-            className="group inline-flex items-center gap-2 rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
-            data-cursor="expand"
-          >
-            <span className="tech-label text-bone group-hover:text-ember-bright">
-              START FREE
-            </span>
-            <span className="text-ember transition-transform duration-300 group-hover:translate-x-0.5">
-              →
-            </span>
-          </Link>
-        </nav>
-      </header>
+      {ambient && <AmbientGrid intensity={0.85} />}
+      <PageHeader headerRef={headerRef} />
 
       <main className={cn('relative z-10 min-h-screen pt-16 md:pt-20', className)}>
         {children}
       </main>
 
-      {showFooter && <Footer />}
+      {showFooter && <Footer reveal />}
 
       <NoiseOverlay />
     </>
   );
 }
 
-/** Small shared page-intro heading block, reused across the standalone pages. */
+/** Fixed header: brand, centre nav, CTA, and the read-progress hairline. */
+function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) {
+  return (
+    <header
+      ref={headerRef}
+      data-scrolled="false"
+      className={cn(
+        'fixed inset-x-0 top-0 z-50 border-b border-bone/5 bg-ink-900/50 backdrop-blur-md',
+        'transition-colors duration-700 ease-cinematic',
+        'data-[scrolled=true]:border-bone/[0.09] data-[scrolled=true]:bg-ink-900/80',
+      )}
+    >
+      <nav className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8 md:h-20">
+        <Link
+          href="/"
+          className="group display relative text-base tracking-wider2 text-bone md:text-lg"
+          data-cursor="expand"
+        >
+          {BRAND.name}
+          <span className="absolute -bottom-1 left-0 h-px w-0 bg-ember transition-[width] duration-500 ease-cinematic group-hover:w-full" />
+        </Link>
+
+        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
+          {NAV_LINKS.map((link) => (
+            <li key={link.label}>
+              <SmartLink
+                href={link.href}
+                className="tech-label group relative inline-block whitespace-nowrap transition-colors duration-300 hover:text-bone"
+                data-cursor="expand"
+              >
+                {link.label}
+                {/* Hairline that draws in from the left on hover. */}
+                <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-gradient-to-r from-ember to-ember-bright transition-[width] duration-500 ease-cinematic group-hover:w-full" />
+              </SmartLink>
+            </li>
+          ))}
+        </ul>
+
+        <Magnetic strength={0.12}>
+          <Link
+            href="/signup"
+            className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
+            data-cursor="expand"
+          >
+            {/* Ember wash that fills the pill from the left on hover. */}
+            <span className="absolute inset-0 -translate-x-full bg-ember/10 transition-transform duration-700 ease-cinematic group-hover:translate-x-0" />
+            <span className="tech-label relative text-bone group-hover:text-ember-bright">
+              START FREE
+            </span>
+            <span className="relative text-ember transition-transform duration-300 group-hover:translate-x-0.5">
+              &rarr;
+            </span>
+          </Link>
+        </Magnetic>
+      </nav>
+
+      <ReadProgress />
+    </header>
+  );
+}
+
+/**
+ * Read-progress hairline pinned to the header's lower edge. Its own component so
+ * the per-tick scroll subscription re-renders one element, not the whole page.
+ */
+function ReadProgress() {
+  const progress = useScrollProgress();
+  return (
+    <div className="absolute inset-x-0 bottom-0 h-px overflow-hidden" aria-hidden>
+      <div
+        className="h-full origin-left bg-gradient-to-r from-ember to-ember-bright"
+        style={{
+          transform: `scaleX(${progress})`,
+          boxShadow: progress > 0.01 ? '0 0 10px rgba(255,106,0,0.7)' : 'none',
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Shared page-intro heading block. Now cinematic: the eyebrow fades up, the
+ * title rises word-by-word from behind a mask, and the subtitle follows a beat
+ * later - the landing hero's cadence, at page scale.
+ */
 export function PageHeading({
   eyebrow,
   title,
   subtitle,
+  align = 'center',
+  splitBy = 'word',
+  children,
 }: {
   eyebrow: string;
   title: string;
   subtitle?: string;
+  align?: 'center' | 'left';
+  /** Split the title per character. Reserve for short, poster-sized lines. */
+  splitBy?: 'word' | 'char' | 'line';
+  children?: React.ReactNode;
 }) {
+  const centered = align === 'center';
   return (
-    <div className="mx-auto max-w-2xl text-center">
-      <TechnicalLabel dot className="mb-6 justify-center text-ember-bright">
-        {eyebrow}
-      </TechnicalLabel>
-      <h1 className="display text-huge leading-[0.95] text-bone">{title}</h1>
+    <div className={cn('max-w-2xl', centered ? 'mx-auto text-center' : 'text-left')}>
+      <Reveal variant="fade" immediate delay={0.15}>
+        <TechnicalLabel
+          dot
+          className={cn('mb-6 text-ember-bright', centered && 'justify-center')}
+        >
+          {eyebrow}
+        </TechnicalLabel>
+      </Reveal>
+
+      <h1 className="display text-huge leading-[0.95] text-bone">
+        <SplitText text={title} by={splitBy} immediate delay={0.28} />
+      </h1>
+
       {subtitle && (
-        <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-bone-soft">
-          {subtitle}
-        </p>
+        <Reveal variant="rise" immediate delay={0.5}>
+          <p
+            className={cn(
+              'mt-6 max-w-md text-base leading-relaxed text-bone-soft',
+              centered && 'mx-auto',
+            )}
+          >
+            {subtitle}
+          </p>
+        </Reveal>
       )}
+
+      {children}
     </div>
   );
 }

@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { Reveal } from '@/components/motion/Reveal';
+import { ScrollRail } from '@/components/motion/ScrollRail';
+import { SplitText } from '@/components/motion/SplitText';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { cn } from '@/lib/utils';
@@ -27,6 +30,15 @@ const SEV: Record<string, string> = {
   critical: 'text-ember-bright border-ember/60',
 };
 
+/**
+ * /alerts - the alert log, composed as a timeline: an ember spine draws down the
+ * gutter as you read and each entry slides in off it, newest first. Critical
+ * severities keep a slow pulse so the eye finds them without scanning.
+ *
+ * Rows mount only once the fetch resolves, so each row owns its own reveal (an
+ * index delay gives the cascade) rather than one group trigger that would have
+ * measured an empty list.
+ */
 export default function AlertsPage() {
   const router = useRouter();
   const [alerts, setAlerts] = useState<AlertRow[] | null>(null);
@@ -64,12 +76,20 @@ export default function AlertsPage() {
           <ArrowLeft size={14} /> Back to dashboard
         </Link>
 
-        <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">Alert History</h1>
-        <TechnicalLabel dot className="mt-3 text-ember-bright">
-          EVERY DROP · EVERY CAUSE · EVERY FIX
-        </TechnicalLabel>
+        <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">
+          <SplitText text="Alert History" immediate delay={0.18} />
+        </h1>
+        <Reveal variant="fade" immediate delay={0.5}>
+          <TechnicalLabel dot className="mt-3 text-ember-bright">
+            EVERY DROP · EVERY CAUSE · EVERY FIX
+          </TechnicalLabel>
+        </Reveal>
 
-        <div className="mt-10 flex flex-col gap-4">
+        <div className="relative mt-10 flex flex-col gap-4">
+          {/* The timeline spine, drawn by the scroll. */}
+          {!!alerts?.length && (
+            <ScrollRail className="absolute -left-4 top-3 hidden h-[calc(100%-1.5rem)] sm:block" />
+          )}
           {alerts === null && (
             <p className="text-sm text-bone-mute">Loading…</p>
           )}
@@ -91,57 +111,77 @@ export default function AlertsPage() {
             </GlassPanel>
           )}
 
-          {alerts?.map((a) => (
-            <GlassPanel key={a.id} accent className="p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={cn(
-                        'tech-label rounded-full border px-2.5 py-0.5 text-[0.5rem]',
-                        SEV[a.severity] ?? SEV.info,
-                      )}
-                    >
-                      {a.severity.toUpperCase()}
-                    </span>
-                    <span className="display text-sm text-bone">{a.metric}</span>
-                    <span className="text-sm tabular-nums text-ember-bright">
-                      {a.deltaPct > 0 ? '+' : ''}
-                      {a.deltaPct}%
-                    </span>
+          {alerts?.map((a, i) => (
+            <Reveal
+              key={a.id}
+              // Entries unfurl off the spine on the left.
+              variant="slide-left"
+              // Cap the cascade so a long history does not crawl in.
+              delay={Math.min(i, 6) * 0.06}
+              start="top 90%"
+            >
+              <GlassPanel accent hover sheen className="relative p-5">
+                {/* Node on the spine, level with the entry. */}
+                <span
+                  className="absolute -left-[1.15rem] top-6 hidden h-1.5 w-1.5 rounded-full bg-ember/70 sm:block"
+                  aria-hidden
+                />
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          'tech-label inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.5rem]',
+                          SEV[a.severity] ?? SEV.info,
+                        )}
+                      >
+                        {a.severity === 'critical' && (
+                          <span
+                            className="h-1 w-1 rounded-full bg-ember animate-ember-pulse"
+                            aria-hidden
+                          />
+                        )}
+                        {a.severity.toUpperCase()}
+                      </span>
+                      <span className="display text-sm text-bone">{a.metric}</span>
+                      <span className="text-sm tabular-nums text-ember-bright">
+                        {a.deltaPct > 0 ? '+' : ''}
+                        {a.deltaPct}%
+                      </span>
+                    </div>
+                    {a.cause && (
+                      <p className="mt-2 text-sm leading-relaxed text-bone-soft">{a.cause}</p>
+                    )}
+                    {a.action && (
+                      <p className="mt-1.5 text-[0.82rem] leading-relaxed text-bone-mute">
+                        <span className="text-ember-bright">FIX · </span>
+                        {a.action}
+                      </p>
+                    )}
                   </div>
-                  {a.cause && (
-                    <p className="mt-2 text-sm leading-relaxed text-bone-soft">{a.cause}</p>
-                  )}
-                  {a.action && (
-                    <p className="mt-1.5 text-[0.82rem] leading-relaxed text-bone-mute">
-                      <span className="text-ember-bright">FIX · </span>
-                      {a.action}
-                    </p>
-                  )}
-                </div>
-                <div className="shrink-0 text-right">
-                  <span className="tech-label block text-[0.5rem] text-bone-mute">
-                    {new Date(a.createdAt).toLocaleDateString()}
-                  </span>
-                  {a.confidence !== null && (
-                    <span className="text-[0.7rem] text-ember-bright">{a.confidence}% conf.</span>
-                  )}
-                </div>
-              </div>
-              {a.channelsSent.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-bone/[0.06] pt-3">
-                  {a.channelsSent.map((c) => (
-                    <span
-                      key={c}
-                      className="tech-label text-[0.5rem] text-bone-mute"
-                    >
-                      SENT · {c.toUpperCase()}
+                  <div className="shrink-0 text-right">
+                    <span className="tech-label block text-[0.5rem] text-bone-mute">
+                      {new Date(a.createdAt).toLocaleDateString()}
                     </span>
-                  ))}
+                    {a.confidence !== null && (
+                      <span className="text-[0.7rem] text-ember-bright">{a.confidence}% conf.</span>
+                    )}
+                  </div>
                 </div>
-              )}
-            </GlassPanel>
+                {a.channelsSent.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-bone/[0.06] pt-3">
+                    {a.channelsSent.map((c) => (
+                      <span
+                        key={c}
+                        className="tech-label text-[0.5rem] text-bone-mute"
+                      >
+                        SENT · {c.toUpperCase()}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </GlassPanel>
+            </Reveal>
           ))}
         </div>
       </section>

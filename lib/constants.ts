@@ -17,9 +17,51 @@ export const BRAND = {
 
 export const NAV_LINKS = [
   { label: 'PLATFORM', href: '/#system' },
+  { label: 'HOW IT WORKS', href: '/how-it-works' },
   { label: 'PRICING', href: '/pricing' },
+  { label: 'ABOUT', href: '/about' },
   { label: 'LOGIN', href: '/login' },
 ] as const;
+
+/**
+ * Real, working destinations for the footer CONNECT column.
+ * Only links that actually resolve live here — no placeholder "#" anchors.
+ */
+export const SOCIAL_LINKS = [
+  { label: 'GITHUB', href: 'https://github.com/abdulbhati07-a11y/REVSENTRY' },
+  { label: 'CONTACT', href: 'mailto:hello@revsentry.app' },
+  { label: 'SUPPORT', href: 'mailto:support@revsentry.app' },
+] as const;
+
+/** Founder / company details surfaced on /about. */
+export const FOUNDER = {
+  name: 'Muhammad Abdullah Bhatti',
+  role: 'FOUNDER & ENGINEER',
+  location: 'Pakistan · Building for stores worldwide',
+  bio: [
+    'Muhammad Abdullah Bhatti builds software for people who run stores — the operators who feel a bad day in revenue before any dashboard admits it.',
+    'REVSENTRY came out of a simple frustration: analytics tools are excellent at showing you what already happened, and useless at telling you the moment something starts going wrong. A broken checkout, a paused ad set, a discount that quietly expired — each one costs real money for every hour it goes unnoticed.',
+    'So he built the thing he wanted to exist: a watchdog that sits on top of Shopify, learns what a normal day looks like for your store, and tells you the instant it stops being normal — with the likely cause and the fix, not just a red arrow.',
+  ],
+  principles: [
+    {
+      title: 'ALERTS OVER DASHBOARDS',
+      body: 'Nobody should have to remember to check a chart. The product reaches out to you, not the other way round.',
+    },
+    {
+      title: 'EXPLAIN, DON’T JUST FLAG',
+      body: 'A number turning red is not information. Every alert carries a likely cause, a confidence score, and a concrete next step.',
+    },
+    {
+      title: 'PAY FOR ITSELF',
+      body: 'One caught drop should cover the plan many times over. If it does not, the pricing is wrong.',
+    },
+    {
+      title: 'RESPECT THE STORE',
+      body: 'Read-only OAuth, no data resale, nothing written back to your storefront. Ever.',
+    },
+  ],
+} as const;
 
 /** Cinematic scene registry — drives the scroll-progress indicator. */
 export const SCENES = [

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const stores = getAllStores();
+  const stores = await getAllStores();
   const results = [];
   for (const store of stores) {
     try {

@@ -30,13 +30,13 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
     }
   }
 
-  const points = getMetrics(store.id);
+  const points = await getMetrics(store.id);
   const signals = detectDrops(points, store.dropThresholdPct);
-  const user = findUserById(store.userId);
+  const user = await findUserById(store.userId);
   const created: Alert[] = [];
 
   for (const signal of signals) {
-    if (recentAlertExists(store.id, signal.metric, DEDUPE_WINDOW)) continue;
+    if (await recentAlertExists(store.id, signal.metric, DEDUPE_WINDOW)) continue;
 
     const analysis = await analyzeCause(signal, store, points);
     const alert: Alert = {
@@ -59,7 +59,7 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
       phone: user?.alertPhone,
     });
 
-    insertAlert(alert);
+    await insertAlert(alert);
     created.push(alert);
   }
 

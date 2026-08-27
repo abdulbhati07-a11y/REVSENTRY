@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk, Inter } from 'next/font/google';
+import { PageTransition } from '@/components/motion/PageTransition';
 import './globals.css';
 
 const spaceGrotesk = Space_Grotesk({
@@ -44,7 +45,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
-      <body>{children}</body>
+      <body>
+        {/*
+          Lives above the route tree so it survives navigation: the curtain is
+          the one piece of chrome that has to outlast the page it is unveiling.
+        */}
+        <PageTransition />
+        {children}
+      </body>
     </html>
   );
 }

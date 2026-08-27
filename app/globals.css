@@ -8,7 +8,7 @@
   --ink-700: #090909;
   --bone: #f3f1eb;
   --bone-soft: #8a8781;
-  --bone-mute: #55524e;
+  --bone-mute: #7d7973;
   --ember: #ff6a00;
   --ember-bright: #ff8a24;
 }
@@ -76,6 +76,72 @@ body {
   display: inline-block;
   transform: translateY(110%);
   will-change: transform;
+}
+
+/* ---------- Inner-page split reveal (components/motion/SplitText) ----------
+   Deliberately separate from `.reveal-word` above: those classes are bound to
+   the landing page's own timelines and must keep their exact behaviour. These
+   rest in the visible position, so a scriptless page reads normally and GSAP
+   only ever animates *into* this state. */
+.split-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.split-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* A clipped box crops descenders; a hair of padding gives them room back. */
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+.split-inner {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* ---------- Inner-page route curtain (components/motion/PageTransition) ---------- */
+.curtain-panel {
+  will-change: transform;
+  background: linear-gradient(180deg, #060606, #030303);
+}
+
+/* ---------- Premium hover surfaces ---------- */
+.hover-lift {
+  transition:
+    transform 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 500ms ease,
+    box-shadow 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 60px -32px rgba(255, 106, 0, 0.45);
+  }
+}
+/* Diagonal ember sheen that sweeps once on hover. */
+.hover-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 138, 36, 0.09) 50%,
+    transparent 65%
+  );
+  transform: translateX(-60%);
+  transition:
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 400ms ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hover-sheen:hover::after {
+    opacity: 1;
+    transform: translateX(60%);
+  }
 }
 
 /* ---------- Surfaces ---------- */

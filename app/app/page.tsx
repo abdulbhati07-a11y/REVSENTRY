@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
+import { Reveal, RevealGroup } from '@/components/motion/Reveal';
+import { SplitText } from '@/components/motion/SplitText';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { Dashboard } from '@/components/dashboard/Dashboard';
@@ -38,6 +41,11 @@ type DashboardData = {
  * metrics, detected signals and AI insight; otherwise it falls back to demo
  * data so the surface always renders. The visual surface is identical to the
  * landing SYSTEM section.
+ *
+ * Motion here is product-UI, not cinema: the KPIs count up, the velocity chart
+ * draws itself, the activity log fills in and the confidence meter fills. No
+ * parallax and no pinning - this is a page people read numbers off, so nothing
+ * moves under the cursor while they do.
  */
 export default function AppPage() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -47,7 +55,12 @@ export default function AppPage() {
     fetch('/api/dashboard', { credentials: 'include' })
       .then((r) => r.json())
       .then((d: DashboardData) => {
-        if (alive) setData(d);
+        if (!alive) return;
+        setData(d);
+        // Live data changes the page height after ScrollTrigger already measured,
+        // so re-measure on the next frame — otherwise scroll-linked reveals on
+        // this page stay parked at their start state.
+        requestAnimationFrame(() => ScrollTrigger.refresh());
       })
       .catch(() => {});
     return () => {
@@ -73,7 +86,7 @@ export default function AppPage() {
               <ArrowLeft size={14} /> Back to site
             </Link>
             <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">
-              {storeName}
+              <SplitText text={storeName} immediate delay={0.2} />
             </h1>
             <div className="mt-3 flex items-center gap-4">
               <TechnicalLabel dot className="text-ember-bright">
@@ -96,59 +109,73 @@ export default function AppPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-x-8 gap-y-3">
+          <RevealGroup
+            variant="rise"
+            immediate
+            delay={0.45}
+            stagger={0.07}
+            className="flex flex-wrap gap-x-8 gap-y-3"
+          >
             {statusLine.map((s) => (
-              <div key={s.label} className="flex flex-col">
+              <div key={s.label} data-reveal-child className="flex flex-col">
                 <span className="tech-label text-[0.5rem] text-bone-mute">{s.label}</span>
                 <span className="mt-1 text-sm text-ember-bright">{s.value}</span>
               </div>
             ))}
-          </div>
+          </RevealGroup>
         </div>
 
         {!live && (
-          <div className="mb-6">
+          <Reveal variant="mask" className="mb-6">
             <ConnectShopify />
-          </div>
+          </Reveal>
         )}
 
         {/* Main dashboard surface */}
-        <GlassPanel accent glow className="p-2 sm:p-3">
-          <div className="h-[560px] w-full sm:h-[620px]">
-            <Dashboard
-              metrics={data?.metrics}
-              statusLine={data?.statusLine}
-              activity={data?.activity}
-              brandName={storeName}
-            />
-          </div>
-        </GlassPanel>
+        <Reveal variant="scale">
+          <GlassPanel accent glow className="p-2 sm:p-3">
+            <div className="h-[560px] w-full sm:h-[620px]">
+              <Dashboard
+                metrics={data?.metrics}
+                statusLine={data?.statusLine}
+                activity={data?.activity}
+                brandName={storeName}
+                animate
+              />
+            </div>
+          </GlassPanel>
+        </Reveal>
 
         {/* Insight + activity */}
-        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <GlassPanel accent glow className="lg:col-span-5">
+        <RevealGroup
+          variant="rise"
+          childSelector="[data-reveal-card]"
+          stagger={0.12}
+          className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12"
+        >
+          <GlassPanel data-reveal-card accent glow hover className="lg:col-span-5">
             <div className="p-6">
-              <AIInsight insight={data?.insight} />
+              <AIInsight insight={data?.insight} animate />
             </div>
           </GlassPanel>
 
-          <GlassPanel accent className="lg:col-span-7">
+          <GlassPanel data-reveal-card accent hover className="lg:col-span-7">
             <div className="p-6">
               <TechnicalLabel dot className="mb-5 text-ember-bright">
                 RECENT ACTIVITY
               </TechnicalLabel>
-              <ActivityFeed max={6} items={data?.activity} />
+              <ActivityFeed max={6} items={data?.activity} animate />
             </div>
           </GlassPanel>
-        </div>
+        </RevealGroup>
 
         {/* Alert pipeline */}
-        <div className="mt-14">
+        <Reveal variant="fade" className="mt-14" start="top 88%">
           <TechnicalLabel dot className="mb-8 text-ember-bright">
             ALERT PIPELINE · LIVE
           </TechnicalLabel>
-          <AutomationFlow />
-        </div>
+          <AutomationFlow revealOnScroll={false} />
+        </Reveal>
       </section>
     </PageShell>
   );

@@ -1,25 +1,31 @@
 /**
- * Zero-dependency persistence.
+ * Persistence — one narrow repository API, two interchangeable backends.
  *
- * A JSON-file store behind a small repository API. This keeps the whole backend
- * runnable locally with no database server and no native modules. The API is
- * intentionally narrow so it can be swapped for Postgres/Prisma later without
- * touching callers — replace the read/write internals only.
+ *   • Supabase (PostgREST over `fetch`) when SUPABASE_URL and
+ *     SUPABASE_SERVICE_ROLE_KEY are both set. This is the production path:
+ *     durable, multi-instance safe, and serverless friendly.
+ *   • A local JSON file otherwise, so the app still runs with no credentials
+ *     (dev, CI, first clone). Single-instance only — it will not persist on a
+ *     read-only or multi-instance host.
  *
- * NOTE: file persistence is for local/dev and single-instance use. On a
- * read-only or multi-instance host (e.g. serverless), point `REVSENTRY_DATA_DIR`
- * at a writable volume or replace this module with a real database adapter.
+ * Every function is `async` regardless of backend, so callers do not change
+ * when the backend does. Column names are snake_case in Postgres and camelCase
+ * in TypeScript; the row mappers below are the only place that seam exists.
  */
 
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { configured } from './env';
+import { pgInsert, pgSelect, pgSelectOne, pgUpdate, pgUpsert } from './supabase';
 import type { Alert, MetricPoint, Store, User } from './types';
+
+/* ============================ file backend ============================ */
 
 interface Schema {
   users: User[];
   stores: Store[];
-  // metrics keyed by storeId → date-sorted points
+  /** metrics keyed by storeId → date-sorted points */
   metrics: Record<string, MetricPoint[]>;
   alerts: Alert[];
 }
@@ -53,31 +59,153 @@ function persist() {
   writeFileSync(DATA_FILE, JSON.stringify(cache, null, 2), 'utf8');
 }
 
+/** True when the Supabase backend is active. */
+const remote = () => configured.supabase;
+
 export function newId(): string {
   return randomUUID();
 }
 
-/* ----------------------------- users ----------------------------- */
+/* ============================= row mappers ============================= */
 
-export function findUserByEmail(email: string): User | undefined {
-  return load().users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+type Row = Record<string, unknown>;
+
+const str = (v: unknown): string | undefined =>
+  v === null || v === undefined || v === '' ? undefined : String(v);
+const num = (v: unknown, fallback = 0): number => {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+const optNum = (v: unknown): number | undefined => {
+  if (v === null || v === undefined) return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+function toUser(r: Row): User {
+  return {
+    id: String(r.id),
+    email: String(r.email),
+    passwordHash: String(r.password_hash),
+    storeName: String(r.store_name),
+    createdAt: new Date(String(r.created_at)).toISOString(),
+    stripeCustomerId: str(r.stripe_customer_id),
+    plan: str(r.plan) as User['plan'],
+    subscriptionStatus: (str(r.subscription_status) ?? 'none') as User['subscriptionStatus'],
+    alertEmail: str(r.alert_email),
+    alertPhone: str(r.alert_phone),
+  };
 }
 
-export function findUserById(id: string): User | undefined {
+function userRow(u: Partial<User>): Row {
+  const r: Row = {};
+  if (u.id !== undefined) r.id = u.id;
+  if (u.email !== undefined) r.email = u.email;
+  if (u.passwordHash !== undefined) r.password_hash = u.passwordHash;
+  if (u.storeName !== undefined) r.store_name = u.storeName;
+  if (u.createdAt !== undefined) r.created_at = u.createdAt;
+  if (u.stripeCustomerId !== undefined) r.stripe_customer_id = u.stripeCustomerId || null;
+  if (u.plan !== undefined) r.plan = u.plan ?? null;
+  if (u.subscriptionStatus !== undefined) r.subscription_status = u.subscriptionStatus;
+  if (u.alertEmail !== undefined) r.alert_email = u.alertEmail || null;
+  if (u.alertPhone !== undefined) r.alert_phone = u.alertPhone || null;
+  return r;
+}
+
+function toStore(r: Row): Store {
+  return {
+    id: String(r.id),
+    userId: String(r.user_id),
+    shopDomain: String(r.shop_domain),
+    accessToken: str(r.access_token),
+    installedAt: r.installed_at ? new Date(String(r.installed_at)).toISOString() : undefined,
+    dropThresholdPct: num(r.drop_threshold_pct, 12),
+  };
+}
+
+function storeRow(s: Partial<Store>): Row {
+  const r: Row = {};
+  if (s.id !== undefined) r.id = s.id;
+  if (s.userId !== undefined) r.user_id = s.userId;
+  if (s.shopDomain !== undefined) r.shop_domain = s.shopDomain;
+  if (s.accessToken !== undefined) r.access_token = s.accessToken || null;
+  if (s.installedAt !== undefined) r.installed_at = s.installedAt || null;
+  if (s.dropThresholdPct !== undefined) r.drop_threshold_pct = s.dropThresholdPct;
+  return r;
+}
+
+function toPoint(r: Row): MetricPoint {
+  return {
+    date: String(r.date).slice(0, 10),
+    revenue: num(r.revenue),
+    orders: num(r.orders),
+    refunds: num(r.refunds),
+    refundAmount: num(r.refund_amount),
+    sessions: optNum(r.sessions),
+    adSpend: optNum(r.ad_spend),
+  };
+}
+
+function toAlert(r: Row): Alert {
+  return {
+    id: String(r.id),
+    storeId: String(r.store_id),
+    createdAt: new Date(String(r.created_at)).toISOString(),
+    metric: String(r.metric),
+    currentValue: num(r.current_value),
+    baselineValue: num(r.baseline_value),
+    deltaPct: num(r.delta_pct),
+    severity: (str(r.severity) ?? 'info') as Alert['severity'],
+    cause: str(r.cause),
+    confidence: optNum(r.confidence),
+    action: str(r.action),
+    channelsSent: Array.isArray(r.channels_sent) ? (r.channels_sent as string[]) : [],
+  };
+}
+
+/* =============================== users =============================== */
+
+export async function findUserByEmail(email: string): Promise<User | undefined> {
+  const needle = email.toLowerCase();
+  if (remote()) {
+    // Emails are normalized to lowercase on signup and login, so `eq` is exact.
+    const row = await pgSelectOne<Row>('users', { email: `eq.${needle}` });
+    return row ? toUser(row) : undefined;
+  }
+  return load().users.find((u) => u.email.toLowerCase() === needle);
+}
+
+export async function findUserById(id: string): Promise<User | undefined> {
+  if (remote()) {
+    const row = await pgSelectOne<Row>('users', { id: `eq.${id}` });
+    return row ? toUser(row) : undefined;
+  }
   return load().users.find((u) => u.id === id);
 }
 
-export function findUserByStripeCustomer(customerId: string): User | undefined {
+export async function findUserByStripeCustomer(customerId: string): Promise<User | undefined> {
+  if (remote()) {
+    const row = await pgSelectOne<Row>('users', { stripe_customer_id: `eq.${customerId}` });
+    return row ? toUser(row) : undefined;
+  }
   return load().users.find((u) => u.stripeCustomerId === customerId);
 }
 
-export function insertUser(user: User): User {
+export async function insertUser(user: User): Promise<User> {
+  if (remote()) {
+    const row = await pgInsert<Row>('users', userRow(user));
+    return toUser(row);
+  }
   load().users.push(user);
   persist();
   return user;
 }
 
-export function updateUser(id: string, patch: Partial<User>): User | undefined {
+export async function updateUser(id: string, patch: Partial<User>): Promise<User | undefined> {
+  if (remote()) {
+    const row = await pgUpdate<Row>('users', { id: `eq.${id}` }, userRow(patch));
+    return row ? toUser(row) : undefined;
+  }
   const db = load();
   const u = db.users.find((x) => x.id === id);
   if (!u) return undefined;
@@ -86,25 +214,47 @@ export function updateUser(id: string, patch: Partial<User>): User | undefined {
   return u;
 }
 
-/* ----------------------------- stores ----------------------------- */
+/* =============================== stores =============================== */
 
-export function findStoresByUser(userId: string): Store[] {
+export async function findStoresByUser(userId: string): Promise<Store[]> {
+  if (remote()) {
+    const rows = await pgSelect<Row>('stores', { user_id: `eq.${userId}` }, { order: 'id.asc' });
+    return rows.map(toStore);
+  }
   return load().stores.filter((s) => s.userId === userId);
 }
 
-export function getAllStores(): Store[] {
+export async function getAllStores(): Promise<Store[]> {
+  if (remote()) {
+    const rows = await pgSelect<Row>('stores', undefined, { order: 'id.asc' });
+    return rows.map(toStore);
+  }
   return load().stores;
 }
 
-export function findStoreByDomain(shopDomain: string): Store | undefined {
+export async function findStoreByDomain(shopDomain: string): Promise<Store | undefined> {
+  if (remote()) {
+    const row = await pgSelectOne<Row>('stores', { shop_domain: `eq.${shopDomain}` });
+    return row ? toStore(row) : undefined;
+  }
   return load().stores.find((s) => s.shopDomain === shopDomain);
 }
 
-export function findStoreById(id: string): Store | undefined {
+export async function findStoreById(id: string): Promise<Store | undefined> {
+  if (remote()) {
+    const row = await pgSelectOne<Row>('stores', { id: `eq.${id}` });
+    return row ? toStore(row) : undefined;
+  }
   return load().stores.find((s) => s.id === id);
 }
 
-export function upsertStore(store: Store): Store {
+export async function upsertStore(store: Store): Promise<Store> {
+  if (remote()) {
+    // shop_domain is unique, so a reinstall updates the existing row in place
+    // rather than creating a duplicate store.
+    const rows = await pgUpsert<Row>('stores', [storeRow(store)], 'shop_domain');
+    return rows[0] ? toStore(rows[0]) : store;
+  }
   const db = load();
   const existing = db.stores.find((s) => s.shopDomain === store.shopDomain);
   if (existing) {
@@ -117,7 +267,11 @@ export function upsertStore(store: Store): Store {
   return store;
 }
 
-export function updateStore(id: string, patch: Partial<Store>): Store | undefined {
+export async function updateStore(id: string, patch: Partial<Store>): Promise<Store | undefined> {
+  if (remote()) {
+    const row = await pgUpdate<Row>('stores', { id: `eq.${id}` }, storeRow({ ...patch, id: undefined }));
+    return row ? toStore(row) : undefined;
+  }
   const db = load();
   const s = db.stores.find((x) => x.id === id);
   if (!s) return undefined;
@@ -126,14 +280,40 @@ export function updateStore(id: string, patch: Partial<Store>): Store | undefine
   return s;
 }
 
-/* ----------------------------- metrics ----------------------------- */
+/* =============================== metrics =============================== */
 
-export function getMetrics(storeId: string): MetricPoint[] {
+export async function getMetrics(storeId: string): Promise<MetricPoint[]> {
+  if (remote()) {
+    const rows = await pgSelect<Row>(
+      'metric_points',
+      { store_id: `eq.${storeId}` },
+      { order: 'date.asc' },
+    );
+    return rows.map(toPoint);
+  }
   return load().metrics[storeId] ?? [];
 }
 
 /** Merge points by date (upsert), keeping the series sorted ascending. */
-export function upsertMetrics(storeId: string, points: MetricPoint[]) {
+export async function upsertMetrics(storeId: string, points: MetricPoint[]): Promise<void> {
+  if (!points.length) return;
+  if (remote()) {
+    await pgUpsert(
+      'metric_points',
+      points.map((p) => ({
+        store_id: storeId,
+        date: p.date,
+        revenue: p.revenue,
+        orders: p.orders,
+        refunds: p.refunds,
+        refund_amount: p.refundAmount,
+        sessions: p.sessions ?? null,
+        ad_spend: p.adSpend ?? null,
+      })),
+      'store_id,date',
+    );
+    return;
+  }
   const db = load();
   const byDate = new Map<string, MetricPoint>();
   for (const p of db.metrics[storeId] ?? []) byDate.set(p.date, p);
@@ -142,21 +322,59 @@ export function upsertMetrics(storeId: string, points: MetricPoint[]) {
   persist();
 }
 
-/* ----------------------------- alerts ----------------------------- */
+/* =============================== alerts =============================== */
 
-export function insertAlert(alert: Alert): Alert {
+export async function insertAlert(alert: Alert): Promise<Alert> {
+  if (remote()) {
+    const row = await pgInsert<Row>('alerts', {
+      id: alert.id,
+      store_id: alert.storeId,
+      created_at: alert.createdAt,
+      metric: alert.metric,
+      current_value: alert.currentValue,
+      baseline_value: alert.baselineValue,
+      delta_pct: alert.deltaPct,
+      severity: alert.severity,
+      cause: alert.cause ?? null,
+      confidence: alert.confidence ?? null,
+      action: alert.action ?? null,
+      channels_sent: alert.channelsSent,
+    });
+    return toAlert(row);
+  }
   load().alerts.unshift(alert);
   persist();
   return alert;
 }
 
-export function getAlerts(storeId: string, limit = 20): Alert[] {
+export async function getAlerts(storeId: string, limit = 20): Promise<Alert[]> {
+  if (remote()) {
+    const rows = await pgSelect<Row>(
+      'alerts',
+      { store_id: `eq.${storeId}` },
+      { order: 'created_at.desc', limit },
+    );
+    return rows.map(toAlert);
+  }
   return load().alerts.filter((a) => a.storeId === storeId).slice(0, limit);
 }
 
-export function recentAlertExists(storeId: string, metric: string, withinMs: number): boolean {
-  const since = Date.now() - withinMs;
+export async function recentAlertExists(
+  storeId: string,
+  metric: string,
+  withinMs: number,
+): Promise<boolean> {
+  const since = new Date(Date.now() - withinMs).toISOString();
+  if (remote()) {
+    const row = await pgSelectOne<Row>('alerts', {
+      store_id: `eq.${storeId}`,
+      metric: `eq.${metric}`,
+      created_at: `gte.${since}`,
+    }, { select: 'id' });
+    return Boolean(row);
+  }
+  const sinceMs = Date.parse(since);
   return load().alerts.some(
-    (a) => a.storeId === storeId && a.metric === metric && Date.parse(a.createdAt) >= since,
+    (a) => a.storeId === storeId && a.metric === metric && Date.parse(a.createdAt) >= sinceMs,
   );
 }

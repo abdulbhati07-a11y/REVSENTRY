@@ -34,12 +34,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Invalid OAuth state.' }, { status: 403 });
   }
 
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) return NextResponse.redirect(new URL('/login', req.url));
 
   const accessToken = await exchangeToken(shop, code);
 
-  const existing = findStoreByDomain(shop);
+  const existing = await findStoreByDomain(shop);
   const store: Store = {
     id: existing?.id ?? newId(),
     userId: user.id,
@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     installedAt: new Date().toISOString(),
     dropThresholdPct: existing?.dropThresholdPct ?? 12,
   };
-  upsertStore(store);
+  await upsertStore(store);
 
   // Register order/refund webhooks so Shopify pushes events to us, and pull a
   // backfill of recent orders. Both are best-effort — the cron sweep catches up.

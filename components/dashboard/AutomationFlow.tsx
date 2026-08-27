@@ -11,8 +11,20 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * The SIGNAL → ANALYSIS → DECISION → AUTOMATION → RESULT pipeline.
  * Each stage lights up sequentially, driven by a scroll trigger on the wrapper.
+ *
+ * `revealOnScroll` exists for surfaces that are not part of the scroll
+ * narrative (the /app dashboard, where the panel sits below async-loaded
+ * content). There the scroll trigger could never complete its range, leaving
+ * stages parked at 25% opacity — so those callers render the pipeline already
+ * lit. The landing timeline is untouched.
  */
-export function AutomationFlow({ vertical = false }: { vertical?: boolean }) {
+export function AutomationFlow({
+  vertical = false,
+  revealOnScroll = true,
+}: {
+  vertical?: boolean;
+  revealOnScroll?: boolean;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -20,6 +32,13 @@ export function AutomationFlow({ vertical = false }: { vertical?: boolean }) {
     if (!root) return;
     const stages = root.querySelectorAll<HTMLElement>('[data-stage]');
     const connectors = root.querySelectorAll<HTMLElement>('[data-connector]');
+
+    if (!revealOnScroll) {
+      gsap.set(stages, { opacity: 1 });
+      gsap.set(root.querySelectorAll('[data-glow]'), { opacity: 1 });
+      gsap.set(connectors, { scaleX: 1, scaleY: 1 });
+      return;
+    }
 
     const ctx = gsap.context(() => {
       gsap.set(stages, { opacity: 0.25 });
@@ -49,7 +68,7 @@ export function AutomationFlow({ vertical = false }: { vertical?: boolean }) {
     }, root);
 
     return () => ctx.revert();
-  }, [vertical]);
+  }, [vertical, revealOnScroll]);
 
   return (
     <div

@@ -104,7 +104,7 @@ interface StripeEvent {
 }
 
 /** Apply a verified webhook event to our user records. */
-export function handleStripeEvent(event: StripeEvent): void {
+export async function handleStripeEvent(event: StripeEvent): Promise<void> {
   const obj = event.data.object;
 
   switch (event.type) {
@@ -112,8 +112,8 @@ export function handleStripeEvent(event: StripeEvent): void {
       const userId = (obj.client_reference_id ?? (obj.metadata as Record<string, string>)?.userId) as string | undefined;
       const customerId = obj.customer as string | undefined;
       const plan = (obj.metadata as Record<string, string>)?.plan as PlanId | undefined;
-      if (userId && findUserById(userId)) {
-        updateUser(userId, {
+      if (userId && (await findUserById(userId))) {
+        await updateUser(userId, {
           stripeCustomerId: customerId,
           plan,
           subscriptionStatus: 'trialing',
@@ -126,11 +126,11 @@ export function handleStripeEvent(event: StripeEvent): void {
     case 'customer.subscription.deleted': {
       const customerId = obj.customer as string | undefined;
       if (!customerId) break;
-      const user = findUserByStripeCustomer(customerId);
+      const user = await findUserByStripeCustomer(customerId);
       if (!user) break;
       const status = mapStatus(event.type === 'customer.subscription.deleted' ? 'canceled' : (obj.status as string));
       const priceId = (obj.items as { data?: { price?: { id?: string } }[] })?.data?.[0]?.price?.id;
-      updateUser(user.id, {
+      await updateUser(user.id, {
         subscriptionStatus: status,
         plan: planForPrice(priceId) ?? user.plan,
       });

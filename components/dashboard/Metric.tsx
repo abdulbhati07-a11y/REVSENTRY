@@ -1,5 +1,6 @@
 'use client';
 
+import { CountUp } from '@/components/motion/CountUp';
 import { cn } from '@/lib/utils';
 
 interface MetricProps {
@@ -8,10 +9,23 @@ interface MetricProps {
   delta?: string;
   trend?: 'up' | 'down';
   compact?: boolean;
+  /**
+   * Count the figure up when the tile scrolls in, and breathe the status dot.
+   * Off by default: the landing SYSTEM section and the 3D laptop screen render
+   * these tiles as a still product shot and must stay that way.
+   */
+  animateValue?: boolean;
 }
 
 /** A single KPI tile. Value dominates; label + delta are technical microcopy. */
-export function Metric({ label, value, delta, trend = 'up', compact = false }: MetricProps) {
+export function Metric({
+  label,
+  value,
+  delta,
+  trend = 'up',
+  compact = false,
+  animateValue = false,
+}: MetricProps) {
   return (
     <div
       className={cn(
@@ -19,7 +33,12 @@ export function Metric({ label, value, delta, trend = 'up', compact = false }: M
         compact ? 'p-3' : 'p-4 sm:p-5',
       )}
     >
-      <span className="absolute right-3 top-3 h-1 w-1 rounded-full bg-ember/40 transition-colors group-hover:bg-ember" />
+      <span
+        className={cn(
+          'absolute right-3 top-3 h-1 w-1 rounded-full bg-ember/40 transition-colors group-hover:bg-ember',
+          animateValue && 'animate-ember-pulse',
+        )}
+      />
       <span className="tech-label text-[0.6rem] text-bone-mute">{label}</span>
       <div className="mt-3 flex items-end gap-2">
         <span
@@ -28,7 +47,7 @@ export function Metric({ label, value, delta, trend = 'up', compact = false }: M
             compact ? 'text-xl' : 'text-2xl sm:text-3xl',
           )}
         >
-          {value}
+          {animateValue ? <CountUp value={value} /> : value}
         </span>
         {delta && (
           <span

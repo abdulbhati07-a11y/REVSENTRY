@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     );
   }
 
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) {
     return NextResponse.redirect(new URL('/login', req.url));
   }

@@ -6,9 +6,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) return NextResponse.json({ user: null }, { status: 200 });
-  const stores = findStoresByUser(user.id).map((s) => ({
+  const stores = (await findStoresByUser(user.id)).map((s) => ({
     id: s.id,
     shopDomain: s.shopDomain,
     connected: Boolean(s.accessToken),

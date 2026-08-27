@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   }
 
   const shopDomain = req.headers.get('x-shopify-shop-domain');
-  const store = shopDomain ? findStoreByDomain(shopDomain) : undefined;
+  const store = shopDomain ? await findStoreByDomain(shopDomain) : undefined;
   if (!store) return NextResponse.json({ ok: true, skipped: 'unknown shop' });
 
   try {

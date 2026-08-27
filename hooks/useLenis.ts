@@ -5,6 +5,7 @@ import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { scrollStore } from '@/lib/scrollStore';
+import { setLenis } from '@/lib/lenisStore';
 import { useReducedMotion } from './useReducedMotion';
 
 /**
@@ -41,6 +42,9 @@ export function useLenis() {
       lerp: 0.08,
     });
 
+    // Expose the instance so anchor navigation can drive this same scroller.
+    setLenis(lenis);
+
     // Canonical Lenis <-> ScrollTrigger integration: Lenis smooths native
     // window scroll, and every scroll tick updates ScrollTrigger + our store.
     lenis.on('scroll', (e: { progress: number; velocity: number }) => {
@@ -62,6 +66,7 @@ export function useLenis() {
       window.clearTimeout(t);
       window.removeEventListener('resize', refresh);
       gsap.ticker.remove(raf);
+      setLenis(null);
       lenis.destroy();
     };
   }, [reduced]);

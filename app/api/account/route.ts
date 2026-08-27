@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/server/auth';
-import { findStoresByUser, updateStore, updateUser } from '@/lib/server/db';
+import { findStoresByUser, findUserById, updateStore, updateUser } from '@/lib/server/db';
+import type { User } from '@/lib/server/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Shape the account settings surface consumes. */
-function serialize(userId: string) {
-  const user = getCurrentUser();
-  if (!user || user.id !== userId) return null;
-  const store = findStoresByUser(user.id)[0];
+/**
+ * Shape the account settings surface consumes. Takes the already-resolved user
+ * so a PATCH does not pay for a second session lookup.
+ */
+async function serialize(user: User) {
+  const store = (await findStoresByUser(user.id))[0];
   return {
     email: user.email,
     storeName: user.storeName,
@@ -27,13 +29,13 @@ function serialize(userId: string) {
 }
 
 export async function GET() {
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
-  return NextResponse.json(serialize(user.id));
+  return NextResponse.json(await serialize(user));
 }
 
 export async function PATCH(req: Request) {
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
 
   let body: { alertEmail?: string; alertPhone?: string; dropThresholdPct?: number };
@@ -59,16 +61,18 @@ export async function PATCH(req: Request) {
     }
     patch.alertPhone = p;
   }
-  if (Object.keys(patch).length) updateUser(user.id, patch);
+  if (Object.keys(patch).length) await updateUser(user.id, patch);
 
   if (body.dropThresholdPct !== undefined) {
     const n = Math.round(body.dropThresholdPct);
     if (!Number.isFinite(n) || n < 1 || n > 90) {
       return NextResponse.json({ error: 'Threshold must be between 1 and 90%.' }, { status: 400 });
     }
-    const store = findStoresByUser(user.id)[0];
-    if (store) updateStore(store.id, { dropThresholdPct: n });
+    const store = (await findStoresByUser(user.id))[0];
+    if (store) await updateStore(store.id, { dropThresholdPct: n });
   }
 
-  return NextResponse.json(serialize(user.id));
+  // Re-read so the response reflects the patch we just wrote.
+  const fresh = (await findUserById(user.id)) ?? user;
+  return NextResponse.json(await serialize(fresh));
 }

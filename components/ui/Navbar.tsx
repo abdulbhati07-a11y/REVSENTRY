@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { NAV_LINKS, BRAND } from '@/lib/constants';
+import { SmartLink } from '@/components/ui/SmartLink';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { cn } from '@/lib/utils';
 
@@ -31,29 +32,29 @@ export function Navbar() {
       )}
     >
       <nav className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8 md:h-20">
-        <a
-          href="#hero"
+        <SmartLink
+          href="/#hero"
           className="display text-base tracking-wider2 text-bone md:text-lg"
           data-cursor="expand"
         >
           {BRAND.name}
-        </a>
+        </SmartLink>
 
-        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 md:flex">
+        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
           {NAV_LINKS.map((link) => (
             <li key={link.label}>
-              <a
+              <SmartLink
                 href={link.href}
-                className="tech-label transition-colors duration-300 hover:text-bone"
+                className="tech-label whitespace-nowrap transition-colors duration-300 hover:text-bone"
                 data-cursor="expand"
               >
                 {link.label}
-              </a>
+              </SmartLink>
             </li>
           ))}
         </ul>
 
-        <a
+        <SmartLink
           href="/signup"
           className="group inline-flex items-center gap-2 rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
           data-cursor="expand"
@@ -64,7 +65,7 @@ export function Navbar() {
           <span className="text-ember transition-transform duration-300 group-hover:translate-x-0.5">
             →
           </span>
-        </a>
+        </SmartLink>
       </nav>
     </header>
   );

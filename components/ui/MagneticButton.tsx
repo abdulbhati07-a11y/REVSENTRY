@@ -2,6 +2,7 @@
 
 import { useRef, useState, useCallback } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { SmartLink } from '@/components/ui/SmartLink';
 import { cn } from '@/lib/utils';
 
 interface MagneticButtonProps {
@@ -117,9 +118,9 @@ export function MagneticButton({
       data-cursor="expand"
     >
       {href ? (
-        <a href={href} className={baseCls} aria-label={ariaLabel}>
+        <SmartLink href={href} className={baseCls} aria-label={ariaLabel}>
           {inner}
-        </a>
+        </SmartLink>
       ) : (
         <button type="button" onClick={onClick} className={baseCls} aria-label={ariaLabel}>
           {inner}

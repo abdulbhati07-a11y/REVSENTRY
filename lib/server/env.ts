@@ -17,6 +17,13 @@ export const env = {
   // Used to sign session cookies. MUST be set to a long random string in prod.
   sessionSecret: get('SESSION_SECRET') ?? 'dev-insecure-secret-change-me',
 
+  // Persistence. When both are set, the repository talks to Supabase over
+  // PostgREST; otherwise it falls back to the local JSON file store.
+  supabase: {
+    url: get('SUPABASE_URL'),
+    serviceRoleKey: get('SUPABASE_SERVICE_ROLE_KEY'),
+  },
+
   shopify: {
     apiKey: get('SHOPIFY_API_KEY'),
     apiSecret: get('SHOPIFY_API_SECRET'),
@@ -55,6 +62,7 @@ export const env = {
 };
 
 export const configured = {
+  supabase: Boolean(env.supabase.url && env.supabase.serviceRoleKey),
   shopify: Boolean(env.shopify.apiKey && env.shopify.apiSecret),
   stripe: Boolean(env.stripe.secretKey),
   anthropic: Boolean(env.anthropic.apiKey),

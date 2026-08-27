@@ -60,9 +60,11 @@ psql "$DATABASE_URL" -f schema.sql
      `service_role` key → set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
    - Driver path: **Database** → Connection string (use the **Session pooler**
      URI for serverless) → set `DATABASE_URL`.
-4. Keep the `service_role` key server-side only (it bypasses RLS). All DB access
-   already happens in server routes, so RLS can stay off for v1; enable it later
-   if you ever expose the anon key to the browser.
+4. Keep the `service_role` key server-side only — never `NEXT_PUBLIC_*`. It
+   bypasses RLS, so leave **RLS enabled with no policies** on all four tables:
+   server routes keep full access via `service_role`, while the `anon` key gets
+   nothing if it ever reaches a browser. Do not add policies, and do not use the
+   `anon` key anywhere in this app — no client ever queries Postgres directly.
 
 One code change is required to switch backends: the repository in
 `lib/server/db.ts` becomes **async** (network calls replace synchronous file

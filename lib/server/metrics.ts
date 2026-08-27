@@ -60,8 +60,11 @@ function pct(current: number, baseline: number): { delta: string; trend: 'up' | 
 }
 
 /** Build live dashboard data for a store, or demo data if it has none. */
-export function computeDashboard(store: Store, storeName: string): DashboardData {
-  const points = getMetrics(store.id);
+export async function computeDashboard(
+  store: Store,
+  storeName: string,
+): Promise<DashboardData> {
+  const points = await getMetrics(store.id);
   if (points.length < 2) return demoDashboard(storeName);
 
   const last30 = points.slice(-30);
@@ -95,7 +98,7 @@ export function computeDashboard(store: Store, storeName: string): DashboardData
     { key: 'aov', label: 'AVG ORDER VALUE', value: money(aov), ...aovDelta },
   ];
 
-  const alerts = getAlerts(store.id, 6);
+  const alerts = await getAlerts(store.id, 6);
   const activity: DashboardData['activity'] = alerts.length
     ? alerts.map((a) => ({
         time: new Date(a.createdAt).toISOString().slice(11, 19),

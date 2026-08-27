@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    handleStripeEvent(JSON.parse(raw));
+    await handleStripeEvent(JSON.parse(raw));
   } catch {
     return NextResponse.json({ error: 'Handler error.' }, { status: 400 });
   }

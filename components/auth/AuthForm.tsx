@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
+import { Reveal, RevealGroup } from '@/components/motion/Reveal';
+import { SplitText } from '@/components/motion/SplitText';
 import { cn } from '@/lib/utils';
 
 type Mode = 'login' | 'signup';
@@ -14,6 +16,9 @@ type Mode = 'login' | 'signup';
  * Auth form (login / signup) wired to /api/auth/*. On success the server sets an
  * httpOnly session cookie and we route to /app. Styled to match the REVSENTRY
  * cinematic surface.
+ *
+ * Entrance only — these screens do not scroll, so the panel unmasks on mount,
+ * the headline rises line by line, and the fields cascade in behind it.
  */
 export function AuthForm({ mode }: { mode: Mode }) {
   const isSignup = mode === 'signup';
@@ -55,78 +60,112 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <GlassPanel accent glow className="w-full max-w-md p-8 sm:p-10">
-      <TechnicalLabel dot className="mb-6 text-ember-bright">
-        {isSignup ? 'CREATE ACCOUNT · FREE' : 'WELCOME BACK'}
-      </TechnicalLabel>
+    <Reveal variant="mask" immediate delay={0.12}>
+      <GlassPanel accent glow className="w-full max-w-md p-8 sm:p-10">
+        <Reveal variant="fade" immediate delay={0.45}>
+          <TechnicalLabel dot className="mb-6 text-ember-bright">
+            {isSignup ? 'CREATE ACCOUNT · FREE' : 'WELCOME BACK'}
+          </TechnicalLabel>
+        </Reveal>
 
-      <h1 className="display whitespace-pre-line text-4xl leading-tight text-bone">
-        {isSignup ? 'Start watching\nyour revenue.' : 'Sign in to\nREVSENTRY.'}
-      </h1>
-
-      <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
-        {isSignup && (
-          <Field label="STORE NAME" name="storeName" type="text" placeholder="Aero Supply Co." />
-        )}
-        <Field label="EMAIL" name="email" type="email" placeholder="you@store.com" required />
-        <Field
-          label="PASSWORD"
-          name="password"
-          type="password"
-          placeholder="••••••••••"
-          required
-          minLength={isSignup ? 8 : undefined}
-        />
-
-        {error && (
-          <p className="rounded-md border border-ember/30 bg-ember/[0.06] px-3.5 py-2.5 text-[0.8rem] leading-relaxed text-bone-soft">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className={cn(
-            'group mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember',
-            'display text-[0.78rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]',
-            loading && 'cursor-not-allowed opacity-60',
-          )}
-          data-cursor="expand"
-        >
-          {loading
-            ? isSignup
-              ? 'CREATING…'
-              : 'SIGNING IN…'
-            : isSignup
-              ? 'CREATE FREE ACCOUNT'
-              : 'SIGN IN'}
-          <ArrowRight
-            size={16}
-            strokeWidth={2}
-            className="transition-transform duration-300 group-hover:translate-x-0.5"
+        <h1 className="display text-4xl leading-tight text-bone">
+          <SplitText
+            text={isSignup ? 'Start watching\nyour revenue.' : 'Sign in to\nREVSENTRY.'}
+            by="line"
+            immediate
+            delay={0.55}
           />
-        </button>
-      </form>
+        </h1>
 
-      <p className="mt-6 text-sm text-bone-mute">
-        {isSignup ? (
-          <>
-            Already have an account?{' '}
-            <Link href="/login" className="text-ember-bright hover:text-ember" data-cursor="expand">
-              Sign in
-            </Link>
-          </>
-        ) : (
-          <>
-            New to REVSENTRY?{' '}
-            <Link href="/signup" className="text-ember-bright hover:text-ember" data-cursor="expand">
-              Create a free account
-            </Link>
-          </>
-        )}
-      </p>
-    </GlassPanel>
+        <RevealGroup
+          as="div"
+          variant="rise"
+          immediate
+          delay={0.7}
+          stagger={0.075}
+          className="contents"
+        >
+          <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
+            {isSignup && (
+              <Field
+                label="STORE NAME"
+                name="storeName"
+                type="text"
+                placeholder="Aero Supply Co."
+              />
+            )}
+            <Field label="EMAIL" name="email" type="email" placeholder="you@store.com" required />
+            <Field
+              label="PASSWORD"
+              name="password"
+              type="password"
+              placeholder="••••••••••"
+              required
+              minLength={isSignup ? 8 : undefined}
+            />
+
+            {error && (
+              <p className="rounded-md border border-ember/30 bg-ember/[0.06] px-3.5 py-2.5 text-[0.8rem] leading-relaxed text-bone-soft">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              data-reveal-child
+              className={cn(
+                'group mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember',
+                'display text-[0.78rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]',
+                loading && 'cursor-not-allowed opacity-60',
+              )}
+              data-cursor="expand"
+            >
+              {loading
+                ? isSignup
+                  ? 'CREATING…'
+                  : 'SIGNING IN…'
+                : isSignup
+                  ? 'CREATE FREE ACCOUNT'
+                  : 'SIGN IN'}
+              <ArrowRight
+                size={16}
+                strokeWidth={2}
+                className="transition-transform duration-300 group-hover:translate-x-0.5"
+              />
+            </button>
+          </form>
+        </RevealGroup>
+
+        <Reveal variant="fade" immediate delay={1}>
+          <p className="mt-6 text-sm text-bone-mute">
+            {isSignup ? (
+              <>
+                Already have an account?{' '}
+                <Link
+                  href="/login"
+                  className="text-ember-bright hover:text-ember"
+                  data-cursor="expand"
+                >
+                  Sign in
+                </Link>
+              </>
+            ) : (
+              <>
+                New to REVSENTRY?{' '}
+                <Link
+                  href="/signup"
+                  className="text-ember-bright hover:text-ember"
+                  data-cursor="expand"
+                >
+                  Create a free account
+                </Link>
+              </>
+            )}
+          </p>
+        </Reveal>
+      </GlassPanel>
+    </Reveal>
   );
 }
 
@@ -135,7 +174,7 @@ function Field({
   ...props
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className="flex flex-col gap-2">
+    <label data-reveal-child className="flex flex-col gap-2">
       <span className="tech-label text-[0.55rem] text-bone-mute">{label}</span>
       <input
         {...props}

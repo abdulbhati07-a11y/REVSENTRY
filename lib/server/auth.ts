@@ -68,13 +68,16 @@ export function verifySessionToken(token: string): string | null {
 
 /* --------------------------- request helpers --------------------------- */
 
-/** Read the signed session cookie and resolve the current user (or null). */
-export function getCurrentUser(): User | null {
+/**
+ * Read the signed session cookie and resolve the current user (or null).
+ * Async because the repository may be talking to Supabase over the network.
+ */
+export async function getCurrentUser(): Promise<User | null> {
   const token = cookies().get(COOKIE)?.value;
   if (!token) return null;
   const uid = verifySessionToken(token);
   if (!uid) return null;
-  return findUserById(uid) ?? null;
+  return (await findUserById(uid)) ?? null;
 }
 
 export const SESSION_COOKIE = COOKIE;

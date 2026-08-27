@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   if (password.length < 8) {
     return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
   }
-  if (findUserByEmail(email)) {
+  if (await findUserByEmail(email)) {
     return NextResponse.json({ error: 'An account with that email already exists.' }, { status: 409 });
   }
 
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
     subscriptionStatus: 'none',
   };
-  insertUser(user);
+  await insertUser(user);
 
   const res = NextResponse.json({ user: publicUser(user) }, { status: 201 });
   res.cookies.set(SESSION_COOKIE, createSessionToken(user.id), SESSION_COOKIE_OPTIONS);
