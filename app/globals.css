@@ -1,0 +1,169 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink-900: #030303;
+  --ink-800: #060606;
+  --ink-700: #090909;
+  --bone: #f3f1eb;
+  --bone-soft: #8a8781;
+  --bone-mute: #55524e;
+  --ember: #ff6a00;
+  --ember-bright: #ff8a24;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  margin: 0;
+  background: var(--ink-900);
+  color: var(--bone);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* Restore native cursor on touch / no-hover devices. */
+@media (hover: none), (pointer: coarse) {
+  body {
+    cursor: auto;
+  }
+}
+
+::selection {
+  background: rgba(255, 106, 0, 0.28);
+  color: var(--bone);
+}
+
+/* ---------- Typographic primitives ---------- */
+.display {
+  font-family: var(--font-space-grotesk), sans-serif;
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.tech-label {
+  font-family: var(--font-space-grotesk), monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--bone-soft);
+}
+
+/* ---------- Masked word reveal (GSAP) ---------- */
+.reveal-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+.reveal-word-inner {
+  display: inline-block;
+  transform: translateY(110%);
+  will-change: transform;
+}
+
+/* ---------- Surfaces ---------- */
+.glass {
+  background: linear-gradient(
+    160deg,
+    rgba(20, 18, 16, 0.55),
+    rgba(8, 8, 8, 0.35)
+  );
+  border: 1px solid rgba(243, 241, 235, 0.07);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+.glass-hair {
+  border: 1px solid rgba(243, 241, 235, 0.06);
+}
+
+.ember-line {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--ember) 40%,
+    var(--ember-bright) 60%,
+    transparent
+  );
+  box-shadow: 0 0 24px 2px rgba(255, 106, 0, 0.4);
+}
+
+.ember-text {
+  color: var(--ember-bright);
+  text-shadow: 0 0 24px rgba(255, 106, 0, 0.35);
+}
+
+.grid-hairlines {
+  background-image:
+    linear-gradient(rgba(243, 241, 235, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(243, 241, 235, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* ---------- Film grain + vignette overlays ---------- */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+}
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 100% at 50% 42%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+}
+
+/* Utility: hide something from AT but keep in flow. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus ring — visible, on-brand. */
+:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

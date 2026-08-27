@@ -1,0 +1,64 @@
+/** Domain model shared across the server layer. */
+
+export type PlanId = 'STARTER' | 'GROWTH' | 'SCALE';
+
+export type SubscriptionStatus =
+  | 'none'
+  | 'trialing'
+  | 'active'
+  | 'past_due'
+  | 'canceled';
+
+export interface User {
+  id: string;
+  email: string;
+  /** scrypt hash, stored as `salt:hash` (both hex). */
+  passwordHash: string;
+  storeName: string;
+  createdAt: string;
+  stripeCustomerId?: string;
+  plan?: PlanId;
+  subscriptionStatus: SubscriptionStatus;
+  /** Optional per-user alert routing. */
+  alertEmail?: string;
+  alertPhone?: string;
+}
+
+export interface Store {
+  id: string;
+  userId: string;
+  shopDomain: string;
+  /** Shopify Admin API access token (offline). */
+  accessToken?: string;
+  installedAt?: string;
+  /** Detection sensitivity: percentage drop that trips an alert. */
+  dropThresholdPct: number;
+}
+
+/** One day of aggregated store metrics. */
+export interface MetricPoint {
+  date: string; // YYYY-MM-DD
+  revenue: number;
+  orders: number;
+  refunds: number;
+  refundAmount: number;
+  sessions?: number;
+  adSpend?: number;
+}
+
+export type AlertSeverity = 'info' | 'warn' | 'critical';
+
+export interface Alert {
+  id: string;
+  storeId: string;
+  createdAt: string;
+  metric: string;
+  currentValue: number;
+  baselineValue: number;
+  deltaPct: number;
+  severity: AlertSeverity;
+  cause?: string;
+  confidence?: number;
+  action?: string;
+  channelsSent: string[];
+}

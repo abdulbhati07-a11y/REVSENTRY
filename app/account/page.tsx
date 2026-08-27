@@ -1,0 +1,266 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, CreditCard, LogOut } from 'lucide-react';
+import { PageShell } from '@/components/ui/PageShell';
+import { GlassPanel } from '@/components/ui/GlassPanel';
+import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
+import { cn } from '@/lib/utils';
+
+type Account = {
+  email: string;
+  storeName: string;
+  plan: string | null;
+  subscriptionStatus: string;
+  hasBilling: boolean;
+  alertEmail: string;
+  alertPhone: string;
+  store: { shopDomain: string; connected: boolean; dropThresholdPct: number } | null;
+};
+
+export default function AccountPage() {
+  const router = useRouter();
+  const [acct, setAcct] = useState<Account | null>(null);
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [message, setMessage] = useState<string | null>(null);
+
+  // Local form state
+  const [alertEmail, setAlertEmail] = useState('');
+  const [alertPhone, setAlertPhone] = useState('');
+  const [threshold, setThreshold] = useState(12);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/account', { credentials: 'include' })
+      .then((r) => {
+        if (r.status === 401) {
+          router.replace('/login');
+          return null;
+        }
+        return r.json();
+      })
+      .then((d: Account | null) => {
+        if (!alive || !d) return;
+        setAcct(d);
+        setAlertEmail(d.alertEmail);
+        setAlertPhone(d.alertPhone);
+        setThreshold(d.store?.dropThresholdPct ?? 12);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [router]);
+
+  async function save() {
+    setStatus('saving');
+    setMessage(null);
+    try {
+      const res = await fetch('/api/account', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ alertEmail, alertPhone, dropThresholdPct: threshold }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatus('error');
+        setMessage(data.error ?? 'Could not save.');
+        return;
+      }
+      setAcct(data);
+      setStatus('saved');
+      setMessage('Settings saved.');
+    } catch {
+      setStatus('error');
+      setMessage('Network error.');
+    }
+  }
+
+  async function manageBilling() {
+    const res = await fetch('/api/stripe/portal', { method: 'POST', credentials: 'include' });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.url) window.location.href = data.url;
+    else setMessage(data.error ?? 'Billing portal unavailable.');
+  }
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    router.push('/');
+    router.refresh();
+  }
+
+  return (
+    <PageShell showFooter={false} className="pb-24">
+      <section className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 md:py-16">
+        <Link
+          href="/app"
+          className="mb-6 inline-flex items-center gap-2 text-sm text-bone-mute transition-colors hover:text-bone"
+          data-cursor="expand"
+        >
+          <ArrowLeft size={14} /> Back to dashboard
+        </Link>
+
+        <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">Account</h1>
+        <TechnicalLabel dot className="mt-3 text-ember-bright">
+          SETTINGS · ALERTS · BILLING
+        </TechnicalLabel>
+
+        {/* PLACEHOLDER_BODY */}
+        <div className="mt-10 flex flex-col gap-5">
+          {/* Plan + store overview */}
+          <GlassPanel accent className="p-6">
+            <TechnicalLabel className="mb-4 text-bone-soft">OVERVIEW</TechnicalLabel>
+            <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+              <Row label="EMAIL" value={acct?.email ?? '—'} />
+              <Row label="STORE" value={acct?.storeName ?? '—'} />
+              <Row label="PLAN" value={acct?.plan ?? 'No plan'} />
+              <Row
+                label="SUBSCRIPTION"
+                value={(acct?.subscriptionStatus ?? 'none').toUpperCase()}
+              />
+              <Row
+                label="SHOPIFY"
+                value={
+                  acct?.store
+                    ? `${acct.store.shopDomain}${acct.store.connected ? ' · CONNECTED' : ''}`
+                    : 'Not connected'
+                }
+              />
+            </dl>
+          </GlassPanel>
+
+          {/* Alert routing + sensitivity */}
+          <GlassPanel accent glow className="p-6">
+            <TechnicalLabel dot className="mb-5 text-ember-bright">
+              ALERT SETTINGS
+            </TechnicalLabel>
+            <div className="flex flex-col gap-4">
+              <Field
+                label="ALERT EMAIL"
+                type="email"
+                placeholder="alerts@store.com"
+                value={alertEmail}
+                onChange={(e) => setAlertEmail(e.target.value)}
+              />
+              <Field
+                label="ALERT PHONE (SMS · GROWTH+)"
+                type="tel"
+                placeholder="+1 555 000 1234"
+                value={alertPhone}
+                onChange={(e) => setAlertPhone(e.target.value)}
+              />
+              <label className="flex flex-col gap-2">
+                <span className="tech-label text-[0.55rem] text-bone-mute">
+                  DROP THRESHOLD · {threshold}%
+                </span>
+                <input
+                  type="range"
+                  min={1}
+                  max={40}
+                  value={threshold}
+                  onChange={(e) => setThreshold(Number(e.target.value))}
+                  className="accent-ember"
+                />
+                <span className="text-[0.72rem] text-bone-mute">
+                  A metric moving more than this against its 7-day baseline trips an alert.
+                </span>
+              </label>
+
+              {message && (
+                <p
+                  className={cn(
+                    'rounded-md border px-3.5 py-2.5 text-[0.8rem] leading-relaxed',
+                    status === 'error'
+                      ? 'border-ember/40 bg-ember/[0.06] text-bone-soft'
+                      : 'border-bone/15 bg-bone/[0.03] text-bone-soft',
+                  )}
+                >
+                  {message}
+                </p>
+              )}
+
+              <button
+                onClick={save}
+                disabled={status === 'saving'}
+                className={cn(
+                  'group mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ember',
+                  'display text-[0.72rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.005]',
+                  status === 'saving' && 'cursor-not-allowed opacity-60',
+                )}
+                data-cursor="expand"
+              >
+                {status === 'saving' ? 'SAVING…' : 'SAVE SETTINGS'}
+              </button>
+            </div>
+          </GlassPanel>
+
+          {/* Billing + session */}
+          <GlassPanel accent className="p-6">
+            <TechnicalLabel className="mb-5 text-bone-soft">BILLING &amp; SESSION</TechnicalLabel>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <button
+                onClick={manageBilling}
+                disabled={!acct?.hasBilling}
+                className={cn(
+                  'inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-bone/15 px-5',
+                  'display text-[0.72rem] tracking-wider2 text-bone transition-colors hover:border-ember/60',
+                  !acct?.hasBilling && 'cursor-not-allowed opacity-50',
+                )}
+                data-cursor="expand"
+              >
+                <CreditCard size={15} /> MANAGE BILLING
+              </button>
+              <button
+                onClick={logout}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-bone/15 px-5 display text-[0.72rem] tracking-wider2 text-bone-soft transition-colors hover:border-ember/60 hover:text-bone"
+                data-cursor="expand"
+              >
+                <LogOut size={15} /> SIGN OUT
+              </button>
+            </div>
+            {!acct?.hasBilling && (
+              <p className="mt-3 text-[0.72rem] text-bone-mute">
+                No billing account yet.{' '}
+                <Link href="/pricing" className="text-ember-bright hover:text-ember">
+                  Choose a plan
+                </Link>{' '}
+                to enable the portal.
+              </p>
+            )}
+          </GlassPanel>
+        </div>
+      </section>
+    </PageShell>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="tech-label text-[0.5rem] text-bone-mute">{label}</span>
+      <span className="text-sm text-bone">{value}</span>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  ...props
+}: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="flex flex-col gap-2">
+      <span className="tech-label text-[0.55rem] text-bone-mute">{label}</span>
+      <input
+        {...props}
+        className={cn(
+          'h-11 rounded-md border border-bone/10 bg-bone/[0.02] px-3.5 text-sm text-bone',
+          'placeholder:text-bone-mute outline-none transition-colors',
+          'focus:border-ember/50 focus:bg-bone/[0.03]',
+        )}
+      />
+    </label>
+  );
+}

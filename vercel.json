@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/detect",
+      "schedule": "*/15 * * * *"
+    }
+  ],
+  "functions": {
+    "app/api/detect/route.ts": { "maxDuration": 60 },
+    "app/api/shopify/callback/route.ts": { "maxDuration": 60 },
+    "app/api/shopify/webhooks/route.ts": { "maxDuration": 30 }
+  }
+}

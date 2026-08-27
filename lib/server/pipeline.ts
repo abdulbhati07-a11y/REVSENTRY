@@ -1,0 +1,67 @@
+/**
+ * Detection pipeline: ingest → detect → analyze → alert. Shared by the cron
+ * endpoint (/api/detect) and Shopify webhooks. De-dupes alerts so a persistent
+ * drop doesn't re-fire every run (one alert per metric per 6h).
+ */
+
+import { configured } from './env';
+import { findUserById, getMetrics, insertAlert, newId, recentAlertExists } from './db';
+import { detectDrops } from './detection';
+import { analyzeCause } from './ai';
+import { dispatchAlert } from './alerts';
+import { ingestOrders } from './shopify';
+import type { Alert, Store } from './types';
+
+const DEDUPE_WINDOW = 6 * 60 * 60 * 1000; // 6h
+
+export interface PipelineResult {
+  ingestedDays: number;
+  signals: number;
+  alerts: Alert[];
+}
+
+export async function runPipeline(store: Store): Promise<PipelineResult> {
+  let ingestedDays = 0;
+  if (configured.shopify && store.accessToken) {
+    try {
+      ingestedDays = await ingestOrders(store);
+    } catch {
+      // ingestion failure shouldn't block detection on existing data
+    }
+  }
+
+  const points = getMetrics(store.id);
+  const signals = detectDrops(points, store.dropThresholdPct);
+  const user = findUserById(store.userId);
+  const created: Alert[] = [];
+
+  for (const signal of signals) {
+    if (recentAlertExists(store.id, signal.metric, DEDUPE_WINDOW)) continue;
+
+    const analysis = await analyzeCause(signal, store, points);
+    const alert: Alert = {
+      id: newId(),
+      storeId: store.id,
+      createdAt: new Date().toISOString(),
+      metric: signal.label,
+      currentValue: signal.currentValue,
+      baselineValue: signal.baselineValue,
+      deltaPct: signal.deltaPct,
+      severity: signal.severity,
+      cause: analysis.cause,
+      confidence: analysis.confidence,
+      action: analysis.action,
+      channelsSent: [],
+    };
+
+    alert.channelsSent = await dispatchAlert(alert, user?.plan, {
+      email: user?.alertEmail ?? user?.email,
+      phone: user?.alertPhone,
+    });
+
+    insertAlert(alert);
+    created.push(alert);
+  }
+
+  return { ingestedDays, signals: signals.length, alerts: created };
+}

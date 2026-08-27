@@ -1,0 +1,115 @@
+'use client';
+
+import { useRef, useEffect } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { AUTOMATION_FLOW } from '@/lib/constants';
+import { cn } from '@/lib/utils';
+
+gsap.registerPlugin(ScrollTrigger);
+
+/**
+ * The SIGNAL → ANALYSIS → DECISION → AUTOMATION → RESULT pipeline.
+ * Each stage lights up sequentially, driven by a scroll trigger on the wrapper.
+ */
+export function AutomationFlow({ vertical = false }: { vertical?: boolean }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const stages = root.querySelectorAll<HTMLElement>('[data-stage]');
+    const connectors = root.querySelectorAll<HTMLElement>('[data-connector]');
+
+    const ctx = gsap.context(() => {
+      gsap.set(stages, { opacity: 0.25 });
+      gsap.set(connectors, { scaleX: vertical ? 1 : 0, scaleY: vertical ? 0 : 1, transformOrigin: '0% 0%' });
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: root,
+          start: 'top 75%',
+          end: 'bottom 60%',
+          scrub: 0.8,
+        },
+      });
+
+      stages.forEach((stage, i) => {
+        tl.to(stage, { opacity: 1, duration: 0.4 }, i * 0.4);
+        const glow = stage.querySelector('[data-glow]');
+        if (glow) tl.to(glow, { opacity: 1, duration: 0.3 }, i * 0.4);
+        if (connectors[i]) {
+          tl.to(
+            connectors[i],
+            { scaleX: 1, scaleY: 1, duration: 0.35 },
+            i * 0.4 + 0.2,
+          );
+        }
+      });
+    }, root);
+
+    return () => ctx.revert();
+  }, [vertical]);
+
+  return (
+    <div
+      ref={rootRef}
+      className={cn(
+        'flex w-full',
+        vertical ? 'flex-col gap-0' : 'flex-col gap-4 md:flex-row md:items-stretch',
+      )}
+    >
+      {AUTOMATION_FLOW.map((stage, i) => (
+        <div
+          key={stage.key}
+          className={cn('flex', vertical ? 'flex-col' : 'flex-1 flex-col md:flex-row md:items-center')}
+        >
+          <div
+            data-stage
+            className="relative flex-1 overflow-hidden rounded-md border border-bone/[0.07] bg-bone/[0.015] p-4"
+          >
+            <span
+              data-glow
+              className="pointer-events-none absolute inset-0 opacity-0"
+              style={{
+                background:
+                  'radial-gradient(120% 80% at 0% 0%, rgba(255,106,0,0.12), transparent 60%)',
+              }}
+            />
+            <div className="relative flex items-center gap-3">
+              <span className="display text-[0.6rem] tabular-nums text-ember">
+                0{i + 1}
+              </span>
+              <div className="flex flex-col">
+                <span className="display text-sm tracking-wider2 text-bone">
+                  {stage.label}
+                </span>
+                <span className="tech-label mt-1 text-[0.55rem] text-bone-mute">
+                  {stage.meta}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {i < AUTOMATION_FLOW.length - 1 && (
+            <div
+              className={cn(
+                'flex items-center justify-center',
+                vertical ? 'h-6 w-full' : 'h-6 w-full md:h-auto md:w-8',
+              )}
+            >
+              <span
+                data-connector
+                className={cn(
+                  'bg-gradient-to-r from-ember/60 to-ember-bright/60',
+                  vertical ? 'h-full w-px' : 'h-px w-full md:w-full',
+                )}
+                style={{ boxShadow: '0 0 8px rgba(255,106,0,0.5)' }}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
