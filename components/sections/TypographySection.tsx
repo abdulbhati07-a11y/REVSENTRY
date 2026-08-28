@@ -35,14 +35,19 @@ export function TypographySection() {
         },
       });
 
+      // Deliberately no opacity in these tweens. The scrub spans
+      // `top bottom` -> `bottom top`, so progress is only ~0.5 at the moment the
+      // headline is centred and fully on screen — ramping opacity from 0.15 left
+      // the largest type on the site sitting at ~0.57 exactly when it should
+      // read cleanest. The xPercent drift and the blur ramp are unchanged.
       tl.fromTo(
         line1,
-        { xPercent: 24, filter: 'blur(14px)', opacity: 0.15 },
-        { xPercent: -10, filter: 'blur(0px)', opacity: 1, ease: 'none' },
+        { xPercent: 24, filter: 'blur(14px)' },
+        { xPercent: -10, filter: 'blur(0px)', ease: 'none' },
       ).fromTo(
         line2,
-        { xPercent: -24, filter: 'blur(14px)', opacity: 0.15 },
-        { xPercent: 10, filter: 'blur(0px)', opacity: 1, ease: 'none' },
+        { xPercent: -24, filter: 'blur(14px)' },
+        { xPercent: 10, filter: 'blur(0px)', ease: 'none' },
         0,
       );
     }, el);

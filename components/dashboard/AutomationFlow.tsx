@@ -15,8 +15,8 @@ gsap.registerPlugin(ScrollTrigger);
  * `revealOnScroll` exists for surfaces that are not part of the scroll
  * narrative (the /app dashboard, where the panel sits below async-loaded
  * content). There the scroll trigger could never complete its range, leaving
- * stages parked at 25% opacity — so those callers render the pipeline already
- * lit. The landing timeline is untouched.
+ * stages parked at the unlit 55% opacity — so those callers render the pipeline
+ * already lit. The landing timeline is untouched.
  */
 export function AutomationFlow({
   vertical = false,
@@ -41,7 +41,10 @@ export function AutomationFlow({
     }
 
     const ctx = gsap.context(() => {
-      gsap.set(stages, { opacity: 0.25 });
+      // 0.55 is the floor at which the stage labels still clear 4.5:1 on ink.
+      // The sequential light-up below — timing, easing, stagger, scrub range — is
+      // untouched; only the unlit end of the ramp was too dark to read.
+      gsap.set(stages, { opacity: 0.55 });
       gsap.set(connectors, { scaleX: vertical ? 1 : 0, scaleY: vertical ? 0 : 1, transformOrigin: '0% 0%' });
 
       const tl = gsap.timeline({

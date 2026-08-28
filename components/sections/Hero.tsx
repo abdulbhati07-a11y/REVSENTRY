@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
+import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { BRAND } from '@/lib/constants';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
@@ -14,15 +15,35 @@ import { RevealText } from '@/components/ui/RevealText';
 export function Hero({ ready }: { ready: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
+  // The markup renders in its final, visible state; the hidden `from` state is
+  // applied here, before the browser paints — the same progressive-enhancement
+  // contract as `useReveal`. These elements used to carry `opacity-0` in their
+  // class list, which meant a script that never ran (or a `ready` handoff that
+  // never fired) left the hero copy permanently invisible. Nothing is hidden
+  // under reduced motion, so that base state simply stays put.
+  //
+  // There is no flash to worry about: the opaque Preloader sits on z-[120] over
+  // the hero from first paint until it hands off.
+  useIsomorphicLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.set(el.querySelectorAll('[data-hero-label], [data-hero-fade]'), {
+      opacity: 0,
+    });
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
     const el = rootRef.current;
     if (!el) return;
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      // Every element that starts at opacity-0 must be revealed here, or it
-      // stays invisible for reduced-motion visitors ([data-hero-label] was
-      // missing from this list).
+      // `.reveal-word-inner` is the one hidden state that still lives in CSS
+      // (`transform: translateY(110%)` in globals.css, owned by the landing
+      // timelines), so it has to be unwound here. The fade targets are listed
+      // too as a belt-and-braces measure — the layout effect above leaves them
+      // untouched under reduced motion, so this is already a no-op for them.
       gsap.set(
         el.querySelectorAll('.reveal-word-inner, [data-hero-fade], [data-hero-label]'),
         { yPercent: 0, opacity: 1 },
@@ -77,7 +98,7 @@ export function Hero({ ready }: { ready: boolean }) {
         className="mx-auto flex w-full max-w-[1600px] flex-col px-5 sm:px-8"
       >
         <div className="max-w-2xl">
-          <div data-hero-label className="mb-6 flex items-center gap-3 opacity-0">
+          <div data-hero-label className="mb-6 flex items-center gap-3">
             <span className="h-px w-10 bg-ember" />
             <TechnicalLabel className="text-bone-soft">{BRAND.label}</TechnicalLabel>
           </div>
@@ -88,14 +109,14 @@ export function Hero({ ready }: { ready: boolean }) {
 
           <p
             data-hero-fade
-            className="mt-8 max-w-md text-base leading-relaxed text-bone-soft opacity-0 sm:text-lg"
+            className="mt-8 max-w-md text-base leading-relaxed text-bone-soft sm:text-lg"
           >
             REVSENTRY watches your Shopify revenue, conversion, refunds and ad
             spend around the clock — detecting drops the moment they start and
             telling you the likely cause before they cost real money.
           </p>
 
-          <div data-hero-fade className="mt-10 flex flex-wrap items-center gap-4 opacity-0">
+          <div data-hero-fade className="mt-10 flex flex-wrap items-center gap-4">
             <MagneticButton href="/signup">START FREE</MagneticButton>
             <MagneticButton href="#intelligence" variant="ghost" showArrow>
               SEE A LIVE DROP
@@ -107,7 +128,7 @@ export function Hero({ ready }: { ready: boolean }) {
       {/* scroll hint */}
       <div
         data-hero-fade
-        className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 opacity-0"
+        className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2"
       >
         <TechnicalLabel className="text-[0.55rem] text-bone-mute">SCROLL</TechnicalLabel>
         <span className="h-8 w-px animate-pulse bg-gradient-to-b from-ember to-transparent" />

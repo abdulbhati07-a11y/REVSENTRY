@@ -229,7 +229,7 @@ export default function AccountPage() {
           </Reveal>
 
           {/* Billing + session */}
-          <Reveal variant="depth" delay={0.06}>
+          <Reveal variant="depth" immediate delay={0.89}>
             <GlassPanel accent hover sheen className="p-6">
             <TechnicalLabel className="mb-5 text-bone-soft">BILLING &amp; SESSION</TechnicalLabel>
             <div className="flex flex-col gap-3 sm:flex-row">

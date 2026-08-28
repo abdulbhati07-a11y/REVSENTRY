@@ -63,6 +63,15 @@ body {
   font-weight: 500;
   letter-spacing: 0.28em;
   text-transform: uppercase;
+}
+/* The default colour is declared through `:where()`, which carries zero
+   specificity. Everything in this file is emitted *after* `@tailwind utilities`,
+   so a plain `.tech-label { color }` out-ranks every `text-*` utility at equal
+   specificity — which was silently flattening `tech-label text-ember-bright` and
+   `tech-label text-bone` back to bone-soft everywhere on the site. Zero
+   specificity keeps this a true fallback: it still beats inheritance from
+   `body`, but an authored colour utility now wins, as written. */
+:where(.tech-label) {
   color: var(--bone-soft);
 }
 

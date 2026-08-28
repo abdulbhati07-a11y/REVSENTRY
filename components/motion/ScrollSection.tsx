@@ -71,7 +71,10 @@ export function ScrollSection({
           const lit = i <= index;
           node.dataset.active = i === index ? 'true' : 'false';
           gsap.to(node, {
-            opacity: lit ? 1 : 0.5,
+            // 0.9, not 0.5: the step bodies are bone-soft, which only clears
+            // 4.5:1 at full strength, so half opacity dropped them to ~2.2:1.
+            // `scale` and the data-active border/underline still carry "recede".
+            opacity: lit ? 1 : 0.9,
             scale: lit ? 1 : 0.985,
             duration: 0.7,
             ease: EASE.cinematic,
