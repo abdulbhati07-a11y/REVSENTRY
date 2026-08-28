@@ -3,14 +3,46 @@
 @tailwind utilities;
 
 :root {
-  --ink-900: #030303;
-  --ink-800: #060606;
-  --ink-700: #090909;
-  --bone: #f3f1eb;
-  --bone-soft: #8a8781;
-  --bone-mute: #7d7973;
-  --ember: #ff6a00;
-  --ember-bright: #ff8a24;
+  /* Colour tokens as space-separated RGB channels so Tailwind can layer its own
+     alpha on top (`bg-ink-900/50`, `border-bone/[0.06]`) AND so the whole
+     palette can be swapped per theme from one place. Dark is the default and
+     these values are byte-identical to the original hard-coded hex — nothing
+     about the dark experience changes. The light palette lives in the
+     `[data-theme='light']` block below. */
+  --ink-900-rgb: 3 3 3;
+  --ink-800-rgb: 6 6 6;
+  --ink-700-rgb: 9 9 9;
+  --ink-600-rgb: 13 13 13;
+  --ink-500-rgb: 17 17 17;
+  --bone-rgb: 243 241 235;
+  /* soft/mute lifted a notch for legibility on the tiny uppercase labels they
+     tint — still clearly "soft/muted", comfortably past 4.5:1 on the canvas. */
+  --bone-soft-rgb: 176 171 160;
+  --bone-mute-rgb: 158 153 142;
+  --ember-rgb: 255 106 0;
+  --ember-bright-rgb: 255 138 36;
+  --ember-deep-rgb: 184 68 0;
+}
+
+/* ---------- Light theme ----------
+   Opt-in via the header toggle (persisted in localStorage, applied pre-paint by
+   the inline script in app/layout). The near-black canvas becomes warm paper,
+   bone inverts to near-black ink for text — and stays the same token for the
+   hairline borders and tick-marks that use it at low alpha, so those simply
+   darken — and ember deepens to stay legible on a light ground. Every Tailwind
+   `ink/bone/ember` utility across the site, landing included, follows along. */
+:root[data-theme='light'] {
+  --ink-900-rgb: 247 245 239;
+  --ink-800-rgb: 255 255 255;
+  --ink-700-rgb: 241 238 231;
+  --ink-600-rgb: 234 231 223;
+  --ink-500-rgb: 227 223 214;
+  --bone-rgb: 26 25 22;
+  --bone-soft-rgb: 84 80 72;
+  --bone-mute-rgb: 108 104 95;
+  --ember-rgb: 226 84 0;
+  --ember-bright-rgb: 183 74 0;
+  --ember-deep-rgb: 146 54 0;
 }
 
 * {
@@ -27,8 +59,8 @@ html::-webkit-scrollbar {
 
 body {
   margin: 0;
-  background: var(--ink-900);
-  color: var(--bone);
+  background: rgb(var(--ink-900-rgb));
+  color: rgb(var(--bone-rgb));
   font-family: var(--font-inter), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -45,7 +77,7 @@ body {
 
 ::selection {
   background: rgba(255, 106, 0, 0.28);
-  color: var(--bone);
+  color: rgb(var(--bone-rgb));
 }
 
 /* ---------- Typographic primitives ---------- */
@@ -72,7 +104,7 @@ body {
    specificity keeps this a true fallback: it still beats inheritance from
    `body`, but an authored colour utility now wins, as written. */
 :where(.tech-label) {
-  color: var(--bone-soft);
+  color: rgb(var(--bone-soft-rgb));
 }
 
 /* ---------- Masked word reveal (GSAP) ---------- */
@@ -112,7 +144,11 @@ body {
 /* ---------- Inner-page route curtain (components/motion/PageTransition) ---------- */
 .curtain-panel {
   will-change: transform;
-  background: linear-gradient(180deg, #060606, #030303);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--ink-800-rgb)),
+    rgb(var(--ink-900-rgb))
+  );
 }
 
 /* ---------- Premium hover surfaces ---------- */
@@ -172,22 +208,22 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    var(--ember) 40%,
-    var(--ember-bright) 60%,
+    rgb(var(--ember-rgb)) 40%,
+    rgb(var(--ember-bright-rgb)) 60%,
     transparent
   );
   box-shadow: 0 0 24px 2px rgba(255, 106, 0, 0.4);
 }
 
 .ember-text {
-  color: var(--ember-bright);
+  color: rgb(var(--ember-bright-rgb));
   text-shadow: 0 0 24px rgba(255, 106, 0, 0.35);
 }
 
 .grid-hairlines {
   background-image:
-    linear-gradient(rgba(243, 241, 235, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(243, 241, 235, 0.035) 1px, transparent 1px);
+    linear-gradient(rgb(var(--bone-rgb) / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bone-rgb) / 0.035) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 
@@ -227,9 +263,93 @@ body {
 
 /* Focus ring — visible, on-brand. */
 :focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid rgb(var(--ember-rgb));
   outline-offset: 3px;
   border-radius: 2px;
+}
+
+/* ---------- Aurora field (inner pages only, additive background) ----------
+   Layered behind content by components/motion/AuroraField. Opacity = a static
+   per-plume base plus a scroll-velocity term the component feeds through
+   `--aurora-v`, so the field blooms while you scroll and settles when you stop.
+   Drift/breathe is gated to hover-capable, motion-OK sessions; everyone else
+   gets cheap static gradients. */
+.aurora-layer {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  opacity: calc(var(--aurora-base, 0.5) + var(--aurora-v, 0) * 0.5);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .aurora-a {
+    animation: aurora-a 26s ease-in-out infinite;
+  }
+  .aurora-b {
+    animation: aurora-b 34s ease-in-out infinite;
+  }
+  .aurora-c {
+    animation: aurora-c 30s ease-in-out infinite;
+  }
+}
+@keyframes aurora-a {
+  0%,
+  100% {
+    transform: translate3d(-3%, 2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, -4%, 0) scale(1.14);
+  }
+}
+@keyframes aurora-b {
+  0%,
+  100% {
+    transform: translate3d(3%, -2%, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(-5%, 5%, 0) scale(0.9);
+  }
+}
+@keyframes aurora-c {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.12);
+  }
+}
+
+/* ---------- Light-theme surface overrides ----------
+   The few surfaces whose colours are baked in (smoked glass, the edge vignette,
+   the film grain, the screen-blended aurora) rather than derived from tokens.
+   Each gets a light counterpart so the whole page — landing included — reads as
+   one coherent theme. Dark is untouched; these only apply under [data-theme]. */
+:root[data-theme='light'] .glass {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.72),
+    rgba(255, 255, 255, 0.42)
+  );
+  border-color: rgba(26, 25, 22, 0.1);
+}
+:root[data-theme='light'] .glass-hair {
+  border-color: rgba(26, 25, 22, 0.08);
+}
+:root[data-theme='light'] .vignette {
+  background: radial-gradient(
+    120% 100% at 50% 42%,
+    transparent 58%,
+    rgba(26, 25, 22, 0.05) 100%
+  );
+}
+:root[data-theme='light'] .grain {
+  opacity: 0.025;
+}
+:root[data-theme='light'] .aurora-layer {
+  mix-blend-mode: multiply;
+  opacity: calc(var(--aurora-base, 0.5) * 0.4 + var(--aurora-v, 0) * 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {

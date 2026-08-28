@@ -7,6 +7,7 @@ import { BRAND } from '@/lib/constants';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { RevealText } from '@/components/ui/RevealText';
+import Link from 'next/link';
 
 /**
  * HERO — full viewport, near-black. The 3D device lives behind (in Scene).
@@ -122,6 +123,17 @@ export function Hero({ ready }: { ready: boolean }) {
               SEE A LIVE DROP
             </MagneticButton>
           </div>
+
+          <p data-hero-fade className="mt-6 text-sm text-bone-soft">
+            <Link
+              href="/signup"
+              data-cursor="expand"
+              className="border-b border-ember/40 pb-0.5 font-medium text-bone transition-colors duration-300 hover:border-ember hover:text-ember-bright"
+            >
+              Create your free account
+            </Link>{' '}
+            and get a full review of your store in minutes.
+          </p>
         </div>
       </div>
 

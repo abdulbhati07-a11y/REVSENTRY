@@ -141,6 +141,7 @@ export default function AppPage() {
                 activity={data?.activity}
                 brandName={storeName}
                 animate
+                interactive
               />
             </div>
           </GlassPanel>

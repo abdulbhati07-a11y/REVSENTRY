@@ -15,6 +15,8 @@ interface MetricProps {
    * these tiles as a still product shot and must stay that way.
    */
   animateValue?: boolean;
+  /** Ring the tile when its metric is the focus of the active dashboard tab. */
+  highlight?: boolean;
 }
 
 /** A single KPI tile. Value dominates; label + delta are technical microcopy. */
@@ -25,12 +27,14 @@ export function Metric({
   trend = 'up',
   compact = false,
   animateValue = false,
+  highlight = false,
 }: MetricProps) {
   return (
     <div
       className={cn(
         'group relative flex flex-col justify-between rounded-md border border-bone/[0.06] bg-bone/[0.015] transition-colors duration-300 hover:border-ember/25',
         compact ? 'p-3' : 'p-4 sm:p-5',
+        highlight && 'border-ember/40 bg-ember/[0.05]',
       )}
     >
       <span

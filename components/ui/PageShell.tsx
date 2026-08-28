@@ -12,6 +12,7 @@ import { NoiseOverlay } from '@/components/ui/NoiseOverlay';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { AmbientGrid } from '@/components/motion/AmbientGrid';
+import { AuroraField } from '@/components/motion/AuroraField';
 import { Magnetic } from '@/components/motion/Magnetic';
 import { Reveal } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/motion/SplitText';
@@ -19,6 +20,7 @@ import { Footer } from '@/components/sections/Footer';
 import { BRAND, NAV_LINKS } from '@/lib/constants';
 import { EASE } from '@/lib/animations';
 import { cn } from '@/lib/utils';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
@@ -92,6 +94,7 @@ export function PageShell({
         aria-hidden
       />
 
+      {ambient && <AuroraField />}
       {ambient && <AmbientGrid intensity={0.85} />}
       <PageHeader headerRef={headerRef} />
 
@@ -144,22 +147,25 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
           ))}
         </ul>
 
-        <Magnetic strength={0.12}>
-          <Link
-            href="/signup"
-            className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
-            data-cursor="expand"
-          >
-            {/* Ember wash that fills the pill from the left on hover. */}
-            <span className="absolute inset-0 -translate-x-full bg-ember/10 transition-transform duration-700 ease-cinematic group-hover:translate-x-0" />
-            <span className="tech-label relative text-bone group-hover:text-ember-bright">
-              START FREE
-            </span>
-            <span className="relative text-ember transition-transform duration-300 group-hover:translate-x-0.5">
-              &rarr;
-            </span>
-          </Link>
-        </Magnetic>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
+          <Magnetic strength={0.12}>
+            <Link
+              href="/signup"
+              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
+              data-cursor="expand"
+            >
+              {/* Ember wash that fills the pill from the left on hover. */}
+              <span className="absolute inset-0 -translate-x-full bg-ember/10 transition-transform duration-700 ease-cinematic group-hover:translate-x-0" />
+              <span className="tech-label relative text-bone group-hover:text-ember-bright">
+                START FREE
+              </span>
+              <span className="relative text-ember transition-transform duration-300 group-hover:translate-x-0.5">
+                &rarr;
+              </span>
+            </Link>
+          </Magnetic>
+        </div>
       </nav>
 
       <ReadProgress />

@@ -44,8 +44,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
+    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`} suppressHydrationWarning>
       <body>
+        {/*
+          Applies the saved theme to <html> before first paint, so there's no
+          flash of the wrong palette on reload. Default is dark — byte-identical
+          to before. Kept as a raw inline script (not a component) so it runs
+          ahead of hydration; that's why <html> carries suppressHydrationWarning.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var t=localStorage.getItem('revsentry-theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'dark';}catch(e){document.documentElement.dataset.theme='dark';}})();",
+          }}
+        />
         {/*
           Lives above the route tree so it survives navigation: the curtain is
           the one piece of chrome that has to outlast the page it is unveiling.

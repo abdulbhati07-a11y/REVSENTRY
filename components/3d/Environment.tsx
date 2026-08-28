@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useTheme } from '@/hooks/useTheme';
 
 /**
  * The dark futuristic room: fog, a subtly reflective floor, and the cinematic
@@ -10,6 +11,17 @@ import * as THREE from 'three';
  */
 export function Environment() {
   const keyLight = useRef<THREE.PointLight>(null);
+  const theme = useTheme();
+  const light = theme === 'light';
+
+  // In light mode the room repaints as warm paper: the fog + clear colour lift
+  // to a bright neutral and the floor/ambient fill warm to match. The ember key
+  // and rim lights are left exactly as they are — the brand signature that
+  // sculpts the device reads on either ground.
+  const room = light ? '#ece7dd' : '#030303';
+  const floor = light ? '#d7d1c6' : '#050505';
+  const ambientColor = light ? '#cbb9a0' : '#20140c';
+  const ambientIntensity = light ? 0.42 : 0.12;
 
   useFrame((state) => {
     // Gentle flicker on the warm key light for a "living" volumetric feel.
@@ -21,11 +33,11 @@ export function Environment() {
 
   return (
     <>
-      <fog attach="fog" args={['#030303', 6, 26]} />
-      <color attach="background" args={['#030303']} />
+      <fog attach="fog" args={[room, 6, 26]} />
+      <color attach="background" args={[room]} />
 
-      {/* Ambient base — very low, keeps shadows deep */}
-      <ambientLight intensity={0.12} color="#20140c" />
+      {/* Ambient base — very low in the dark; lifted in light so paper reads */}
+      <ambientLight intensity={ambientIntensity} color={ambientColor} />
 
       {/* Warm key light, upper-right, echoing the reference lighting */}
       <pointLight
@@ -54,7 +66,7 @@ export function Environment() {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.4, 0]} receiveShadow>
         <planeGeometry args={[60, 60]} />
         <meshStandardMaterial
-          color="#050505"
+          color={floor}
           roughness={0.45}
           metalness={0.85}
           envMapIntensity={0.4}

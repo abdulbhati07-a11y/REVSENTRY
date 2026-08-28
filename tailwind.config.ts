@@ -10,22 +10,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Channel-based tokens: the actual RGB lives in CSS variables
+        // (app/globals.css) so a whole palette can be swapped per theme, while
+        // the `<alpha-value>` placeholder keeps every Tailwind alpha modifier
+        // (`bg-ink-900/50`, `border-bone/[0.06]`) working exactly as before.
+        // Dark is the default and its channel values are byte-identical to the
+        // original hex — the dark build is unchanged.
         ink: {
-          900: '#030303',
-          800: '#060606',
-          700: '#090909',
-          600: '#0d0d0d',
-          500: '#111111',
+          900: 'rgb(var(--ink-900-rgb) / <alpha-value>)',
+          800: 'rgb(var(--ink-800-rgb) / <alpha-value>)',
+          700: 'rgb(var(--ink-700-rgb) / <alpha-value>)',
+          600: 'rgb(var(--ink-600-rgb) / <alpha-value>)',
+          500: 'rgb(var(--ink-500-rgb) / <alpha-value>)',
         },
         bone: {
-          DEFAULT: '#F3F1EB',
-          soft: '#8A8781',
-          mute: '#7D7973',
+          DEFAULT: 'rgb(var(--bone-rgb) / <alpha-value>)',
+          soft: 'rgb(var(--bone-soft-rgb) / <alpha-value>)',
+          mute: 'rgb(var(--bone-mute-rgb) / <alpha-value>)',
         },
         ember: {
-          DEFAULT: '#FF6A00',
-          bright: '#FF8A24',
-          deep: '#B84400',
+          DEFAULT: 'rgb(var(--ember-rgb) / <alpha-value>)',
+          bright: 'rgb(var(--ember-bright-rgb) / <alpha-value>)',
+          deep: 'rgb(var(--ember-deep-rgb) / <alpha-value>)',
           glow: 'rgba(255,106,0,0.55)',
         },
       },

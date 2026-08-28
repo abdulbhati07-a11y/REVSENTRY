@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { METRICS, DASHBOARD_NAV, STATUS_LINE, BRAND } from '@/lib/constants';
 import { Metric } from './Metric';
 import { SignalGraph } from './SignalGraph';
@@ -8,6 +9,20 @@ import { cn } from '@/lib/utils';
 import { Activity, Cpu, GitBranch, Layers, Zap } from 'lucide-react';
 
 const NAV_ICONS = [Layers, Activity, Cpu, Zap, GitBranch];
+
+/**
+ * Per-tab view config for the interactive /app dashboard, indexed 1:1 with
+ * DASHBOARD_NAV. Only read when `interactive` is set — non-interactive callers
+ * (the landing SYSTEM section, the 3D still frame) keep the original Overview
+ * snapshot, so nothing about those surfaces changes.
+ */
+const VIEWS = [
+  { eyebrow: 'OVERVIEW', title: 'Revenue Intelligence', chartLabel: 'REVENUE VELOCITY · 30D', chartDelta: '-8.4%', seed: 11, dip: true, emphasis: 'revenue' },
+  { eyebrow: 'REVENUE', title: 'Revenue Performance', chartLabel: 'GROSS REVENUE · 30D', chartDelta: '+6.4%', seed: 23, dip: false, emphasis: 'revenue' },
+  { eyebrow: 'CONVERSION', title: 'Conversion Funnel', chartLabel: 'CHECKOUT CONVERSION · 30D', chartDelta: '-0.4%', seed: 41, dip: true, emphasis: 'conversion' },
+  { eyebrow: 'REFUNDS', title: 'Refund Monitor', chartLabel: 'REFUND RATE · 30D', chartDelta: '+1.2%', seed: 7, dip: false, emphasis: null },
+  { eyebrow: 'ALERTS', title: 'Alert Center', chartLabel: 'ALERT VOLUME · 30D', chartDelta: '4 ACTIVE', seed: 29, dip: true, emphasis: null },
+] as const;
 
 type KpiMetric = { key: string; label: string; value: string; delta: string; trend: 'up' | 'down' };
 type StatusItem = { label: string; value: string };
@@ -31,6 +46,7 @@ export function Dashboard({
   activity,
   brandName = BRAND.name,
   animate = false,
+  interactive = false,
 }: {
   screen?: boolean;
   metrics?: KpiMetric[];
@@ -38,7 +54,16 @@ export function Dashboard({
   activity?: ActivityItem[];
   brandName?: string;
   animate?: boolean;
+  /**
+   * Turn the sidebar nav into working tabs that switch the heading, chart and
+   * KPI focus. Opt-in and used only on /app — every other caller renders the
+   * static Overview snapshot exactly as before.
+   */
+  interactive?: boolean;
 }) {
+  const [tab, setTab] = useState(0);
+  const view = interactive ? VIEWS[tab] : null;
+
   return (
     <div
       className={cn(
@@ -61,22 +86,34 @@ export function Dashboard({
           <nav className="flex flex-col gap-1">
             {DASHBOARD_NAV.map((item, i) => {
               const Icon = NAV_ICONS[i];
-              const active = i === 0;
-              return (
-                <span
-                  key={item}
-                  className={cn(
-                    'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[0.72rem] transition-colors',
-                    active
-                      ? 'bg-ember/[0.08] text-bone'
-                      : 'text-bone-soft hover:text-bone',
-                  )}
-                >
+              const active = interactive ? tab === i : i === 0;
+              const cls = cn(
+                'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[0.72rem] transition-colors',
+                active ? 'bg-ember/[0.08] text-bone' : 'text-bone-soft hover:text-bone',
+              );
+              const body = (
+                <>
                   <Icon size={13} className={active ? 'text-ember-bright' : 'text-bone-mute'} />
                   {!screen && item}
-                  {active && (
-                    <span className="ml-auto h-1 w-1 rounded-full bg-ember" />
-                  )}
+                  {active && <span className="ml-auto h-1 w-1 rounded-full bg-ember" />}
+                </>
+              );
+              // Interactive only on /app; the landing SYSTEM section and the 3D
+              // still frame keep the original non-clickable spans untouched.
+              return interactive ? (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setTab(i)}
+                  aria-current={active ? 'page' : undefined}
+                  data-cursor="expand"
+                  className={cn(cls, 'w-full text-left')}
+                >
+                  {body}
+                </button>
+              ) : (
+                <span key={item} className={cls}>
+                  {body}
                 </span>
               );
             })}
@@ -96,8 +133,12 @@ export function Dashboard({
         {/* Topbar */}
         <div className="flex items-center justify-between border-b border-bone/[0.06] px-4 py-3">
           <div className="flex flex-col">
-            <span className="tech-label text-[0.55rem] text-bone-mute">OVERVIEW</span>
-            <span className="display text-sm tracking-wide text-bone">Revenue Intelligence</span>
+            <span className="tech-label text-[0.55rem] text-bone-mute">
+              {view ? view.eyebrow : 'OVERVIEW'}
+            </span>
+            <span className="display text-sm tracking-wide text-bone">
+              {view ? view.title : 'Revenue Intelligence'}
+            </span>
           </div>
           <div className="hidden items-center gap-4 sm:flex">
             {statusLine.slice(1, 3).map((s) => (
@@ -114,7 +155,13 @@ export function Dashboard({
           {/* KPI row */}
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {metrics.map(({ key, ...m }) => (
-              <Metric key={key} {...m} compact={screen} animateValue={animate} />
+              <Metric
+                key={key}
+                {...m}
+                compact={screen}
+                animateValue={animate}
+                highlight={view?.emphasis === key}
+              />
             ))}
           </div>
 
@@ -122,11 +169,20 @@ export function Dashboard({
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-3">
             <div className="col-span-1 flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4 lg:col-span-2">
               <div className="mb-2 flex items-center justify-between">
-                <span className="tech-label text-bone-soft">REVENUE VELOCITY · 30D</span>
-                <span className="text-[0.65rem] text-ember-bright">-8.4%</span>
+                <span className="tech-label text-bone-soft">
+                  {view ? view.chartLabel : 'REVENUE VELOCITY · 30D'}
+                </span>
+                <span className="text-[0.65rem] text-ember-bright">
+                  {view ? view.chartDelta : '-8.4%'}
+                </span>
               </div>
               <div className="min-h-[90px] flex-1">
-                <SignalGraph seed={11} animate={animate} />
+                <SignalGraph
+                  key={view ? view.seed : 11}
+                  seed={view ? view.seed : 11}
+                  dip={view ? view.dip : true}
+                  animate={animate}
+                />
               </div>
             </div>
             <div className="flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4">

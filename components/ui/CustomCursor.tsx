@@ -41,7 +41,7 @@ export function CustomCursor() {
         ring.style.height = expanded ? '58px' : '34px';
         ring.style.borderColor = expanded
           ? 'rgba(255,106,0,0.9)'
-          : 'rgba(243,241,235,0.35)';
+          : 'rgb(var(--bone-rgb) / 0.4)';
         ring.style.background = expanded ? 'rgba(255,106,0,0.06)' : 'transparent';
       }
     };
@@ -96,7 +96,7 @@ export function CustomCursor() {
         style={{
           width: 34,
           height: 34,
-          borderColor: 'rgba(243,241,235,0.35)',
+          borderColor: 'rgb(var(--bone-rgb) / 0.4)',
           transition:
             'width 0.28s cubic-bezier(0.16,1,0.3,1), height 0.28s cubic-bezier(0.16,1,0.3,1), border-color 0.3s, background 0.3s, opacity 0.3s',
         }}

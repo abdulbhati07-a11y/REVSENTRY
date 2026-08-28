@@ -1,0 +1,28 @@
+
+> qevylox@1.0.0 dev
+> next dev
+
+ ⚠ Port 3000 is in use, trying 3001 instead.
+  ▲ Next.js 14.2.18
+  - Local:        http://localhost:3001
+  - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 7.4s
+ ○ Compiling / ...
+ ✓ Compiled / in 28.1s (1842 modules)
+ GET / 200 in 23477ms
+ ○ Compiling /signup ...
+ ✓ Compiled /signup in 4.3s (1846 modules)
+ ✓ Compiled in 916ms (932 modules)
+ ✓ Compiled in 544ms (932 modules)
+ ✓ Compiled in 655ms (932 modules)
+ ✓ Compiled in 558ms (932 modules)
+ ✓ Compiled in 428ms (932 modules)
+ ✓ Compiled in 330ms (932 modules)
+ ✓ Compiled in 1100ms (932 modules)
+ ✓ Compiled in 5.1s (1846 modules)
+ ✓ Compiled in 931ms (1846 modules)
+ ✓ Compiled in 1555ms (1846 modules)
+ ✓ Compiled in 6.3s (1858 modules)
+ ✓ Compiled in 2.1s (1858 modules)
