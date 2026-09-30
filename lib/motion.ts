@@ -20,7 +20,8 @@ export type RevealVariant =
   | 'blur'
   | 'slide-left'
   | 'slide-right'
-  | 'depth';
+  | 'depth'
+  | 'cinematic-panel';
 
 export interface VariantSpec {
   /** Starting state GSAP sets before the first paint. */
@@ -80,6 +81,20 @@ export const VARIANTS: Record<RevealVariant, VariantSpec> = {
       opacity: 1,
       filter: 'blur(0px)',
       duration: 1.25,
+      ease: EASE.cinematic,
+    },
+    blurs: true,
+  },
+  'cinematic-panel': {
+    from: { y: 60, z: -100, rotationX: -8, scale: 0.95, opacity: 0, filter: 'blur(10px)' },
+    to: {
+      y: 0,
+      z: 0,
+      rotationX: 0,
+      scale: 1,
+      opacity: 1,
+      filter: 'blur(0px)',
+      duration: 1.4,
       ease: EASE.cinematic,
     },
     blurs: true,

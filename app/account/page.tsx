@@ -122,9 +122,9 @@ export default function AccountPage() {
           </TechnicalLabel>
         </Reveal>
 
-        <div className="mt-10 flex flex-col gap-5">
+        <div className="mt-10 flex flex-col gap-5 [perspective:1500px]">
           {/* Plan + store overview */}
-          <Reveal variant="depth" immediate delay={0.55}>
+          <Reveal variant="cinematic-panel" immediate delay={0.55}>
             <GlassPanel accent hover sheen className="p-6">
             <TechnicalLabel className="mb-4 text-bone-soft">OVERVIEW</TechnicalLabel>
             <RevealGroup
@@ -155,7 +155,7 @@ export default function AccountPage() {
           </Reveal>
 
           {/* Alert routing + sensitivity */}
-          <Reveal variant="depth" immediate delay={0.72}>
+          <Reveal variant="cinematic-panel" immediate delay={0.72}>
             <GlassPanel accent glow hover className="p-6">
             <TechnicalLabel dot className="mb-5 text-ember-bright">
               ALERT SETTINGS
@@ -229,7 +229,7 @@ export default function AccountPage() {
           </Reveal>
 
           {/* Billing + session */}
-          <Reveal variant="depth" immediate delay={0.89}>
+          <Reveal variant="cinematic-panel" immediate delay={0.89}>
             <GlassPanel accent hover sheen className="p-6">
             <TechnicalLabel className="mb-5 text-bone-soft">BILLING &amp; SESSION</TechnicalLabel>
             <div className="flex flex-col gap-3 sm:flex-row">

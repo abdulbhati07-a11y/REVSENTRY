@@ -7,6 +7,7 @@ import { SignalGraph } from './SignalGraph';
 import { ActivityFeed } from './ActivityFeed';
 import { cn } from '@/lib/utils';
 import { Activity, Cpu, GitBranch, Layers, Zap } from 'lucide-react';
+import { CinematicKPIs } from '@/components/motion/CinematicKPIs';
 
 const NAV_ICONS = [Layers, Activity, Cpu, Zap, GitBranch];
 
@@ -47,6 +48,7 @@ export function Dashboard({
   brandName = BRAND.name,
   animate = false,
   interactive = false,
+  cinematicKPIs = false,
 }: {
   screen?: boolean;
   metrics?: KpiMetric[];
@@ -60,6 +62,10 @@ export function Dashboard({
    * static Overview snapshot exactly as before.
    */
   interactive?: boolean;
+  /**
+   * Triggers the cinematic KPI reveal moment on scroll.
+   */
+  cinematicKPIs?: boolean;
 }) {
   const [tab, setTab] = useState(0);
   const view = interactive ? VIEWS[tab] : null;
@@ -153,7 +159,7 @@ export function Dashboard({
         {/* Body */}
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
           {/* KPI row */}
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <CinematicKPIs enabled={cinematicKPIs} className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {metrics.map(({ key, ...m }) => (
               <Metric
                 key={key}
@@ -163,7 +169,7 @@ export function Dashboard({
                 highlight={view?.emphasis === key}
               />
             ))}
-          </div>
+          </CinematicKPIs>
 
           {/* Chart + feed */}
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-3">

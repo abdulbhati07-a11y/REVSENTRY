@@ -7,6 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { PageShell } from '@/components/ui/PageShell';
 import { Reveal, RevealGroup } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/motion/SplitText';
+import { CinematicAnalyzerReveal } from '@/components/motion/CinematicAnalyzerReveal';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { Dashboard } from '@/components/dashboard/Dashboard';
@@ -132,7 +133,7 @@ export default function AppPage() {
         )}
 
         {/* Main dashboard surface */}
-        <Reveal variant="scale">
+        <CinematicAnalyzerReveal>
           <GlassPanel accent glow className="p-2 sm:p-3">
             <div className="h-[560px] w-full sm:h-[620px]">
               <Dashboard
@@ -145,7 +146,7 @@ export default function AppPage() {
               />
             </div>
           </GlassPanel>
-        </Reveal>
+        </CinematicAnalyzerReveal>
 
         {/* Insight + activity */}
         <RevealGroup

@@ -37,7 +37,7 @@ export function SystemSection() {
 
       <GlassPanel accent glow className="p-2 sm:p-3">
         <div className="h-[520px] w-full sm:h-[600px]">
-          <Dashboard />
+          <Dashboard cinematicKPIs />
         </div>
       </GlassPanel>
 

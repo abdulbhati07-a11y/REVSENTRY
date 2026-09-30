@@ -97,23 +97,27 @@ export default function HowItWorksPage() {
             </p>
 
             {/* Progress spine, driven by the section's own --progress property. */}
-            <div className="mt-8 h-px w-full overflow-hidden bg-bone/[0.07]" aria-hidden>
+            <div className="mt-8 h-px w-full overflow-hidden bg-bone/[0.07] relative" aria-hidden>
               <div
                 className="h-full origin-left bg-gradient-to-r from-ember to-ember-bright"
-                style={{ transform: 'scaleX(var(--progress, 1))' }}
+                style={{ 
+                  transform: 'scaleX(var(--progress, 1))',
+                  boxShadow: '0 0 12px rgba(255,106,0,0.9)'
+                }}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <RevealGroup variant="rise" stagger={0.15} className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {HOW_IT_WORKS.map((s) => (
               <GlassPanel
                 key={s.step}
                 data-step
+                data-reveal-child
                 accent
                 hover
                 sheen
-                className="group flex flex-col p-7 transition-[border-color] duration-700 data-[active=true]:border-ember/30"
+                className="group flex flex-col p-7 transition-[border-color,transform] duration-700 data-[active=true]:border-ember/30 data-[active=true]:-translate-y-2"
               >
                 <span className="display text-3xl text-ember-bright">{s.step}</span>
                 <span className="display mt-3 text-lg tracking-wider2 text-bone">{s.title}</span>
@@ -121,11 +125,12 @@ export default function HowItWorksPage() {
                 {/* Draws across while this step is the active one. */}
                 <span
                   className="mt-6 h-px w-0 bg-ember/70 transition-[width] duration-700 ease-cinematic group-data-[active=true]:w-full"
+                  style={{ boxShadow: '0 0 8px rgba(255,106,0,0.6)' }}
                   aria-hidden
                 />
               </GlassPanel>
             ))}
-          </div>
+          </RevealGroup>
         </div>
       </ScrollSection>
 

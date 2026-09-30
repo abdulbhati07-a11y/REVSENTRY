@@ -36,7 +36,10 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
   const created: Alert[] = [];
 
   for (const signal of signals) {
-    if (await recentAlertExists(store.id, signal.metric, DEDUPE_WINDOW)) continue;
+    // Probe with signal.label — the same value persisted as alert.metric below.
+    // recentAlertExists compares metric strings exactly, so probing with the
+    // lowercase key (signal.metric) would never match and dedupe would never fire.
+    if (await recentAlertExists(store.id, signal.label, DEDUPE_WINDOW)) continue;
 
     const analysis = await analyzeCause(signal, store, points);
     const alert: Alert = {

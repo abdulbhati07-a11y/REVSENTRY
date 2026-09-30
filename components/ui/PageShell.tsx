@@ -16,6 +16,7 @@ import { AuroraField } from '@/components/motion/AuroraField';
 import { Magnetic } from '@/components/motion/Magnetic';
 import { Reveal } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/motion/SplitText';
+import { CinematicBackgrounds } from '@/components/motion/CinematicBackgrounds';
 import { Footer } from '@/components/sections/Footer';
 import { BRAND, NAV_LINKS } from '@/lib/constants';
 import { EASE } from '@/lib/animations';
@@ -96,6 +97,7 @@ export function PageShell({
 
       {ambient && <AuroraField />}
       {ambient && <AmbientGrid intensity={0.85} />}
+      {ambient && <CinematicBackgrounds />}
       <PageHeader headerRef={headerRef} />
 
       <main className={cn('relative z-10 min-h-screen pt-16 md:pt-20', className)}>

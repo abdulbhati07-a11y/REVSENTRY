@@ -81,7 +81,21 @@ export async function createPortalSession(customerId: string): Promise<string> {
   return session.url;
 }
 
-/** Verify a Stripe webhook signature header against the raw request body. */
+/**
+ * How old a signed webhook may be before we refuse it. Stripe's own libraries
+ * default to 300s; a wider window only widens the replay opportunity.
+ */
+const SIGNATURE_TOLERANCE_SECONDS = 300;
+
+/**
+ * Verify a Stripe webhook signature header against the raw request body.
+ *
+ * Includes replay protection. The HMAC alone only proves the body was signed
+ * with our secret at *some* point — a captured delivery could be re-sent
+ * indefinitely to re-apply a `customer.subscription.updated` and flip a user's
+ * plan or subscription status. Stripe signs a timestamp into `t` (and covers it
+ * with the HMAC), so we additionally require it to be recent.
+ */
 export function verifyStripeSignature(rawBody: string, sigHeader: string | null): boolean {
   if (!sigHeader || !env.stripe.webhookSecret) return false;
   const parts = Object.fromEntries(
@@ -90,6 +104,12 @@ export function verifyStripeSignature(rawBody: string, sigHeader: string | null)
   const t = parts['t'];
   const v1 = parts['v1'];
   if (!t || !v1) return false;
+
+  // Freshness check — rejects stale replays and far-future timestamps alike.
+  const timestamp = Number(t);
+  if (!Number.isFinite(timestamp)) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > SIGNATURE_TOLERANCE_SECONDS) return false;
+
   const expected = createHmac('sha256', env.stripe.webhookSecret)
     .update(`${t}.${rawBody}`, 'utf8')
     .digest('hex');

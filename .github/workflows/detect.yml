@@ -1,0 +1,53 @@
+name: Detection sweep
+
+# REVSENTRY's scheduled sweep runs from here rather than from Vercel Cron.
+#
+# The Vercel project is on the Hobby plan, which only permits cron jobs that run
+# once per day — a `*/15 * * * *` entry in vercel.json is rejected at deploy time
+# ("Hobby accounts are limited to daily cron jobs"). Actions keeps the intended
+# 15-minute cadence on the free tier instead.
+#
+# This calls the same endpoint with the same CRON_SECRET the Vercel cron would
+# have used. POST is the documented manual/custom-scheduler verb; GET exists for
+# Vercel Cron. Both route through the single `runSweep` implementation, so the
+# two cannot drift apart. Moving back to Vercel Cron (on Pro) means restoring the
+# `crons` block in vercel.json and deleting this file.
+#
+# Requires two repository secrets: APP_URL and CRON_SECRET.
+# Note: GitHub disables scheduled workflows in repositories with no activity for
+# 60 days, and free-tier schedules can be delayed under load.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger /api/detect
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::Set the APP_URL and CRON_SECRET repository secrets first."
+            exit 1
+          fi
+
+          # --max-time 90 leaves headroom over the route's own 60s maxDuration.
+          status=$(curl -sS -o /tmp/body -w '%{http_code}' \
+            --max-time 90 \
+            -X POST "$APP_URL/api/detect" \
+            -H "Authorization: Bearer $CRON_SECRET")
+
+          echo "HTTP $status"
+          cat /tmp/body
+
+          # 401 = secret mismatch, 503 = CRON_SECRET unset on the host. Both mean
+          # no detection happened, so fail loudly rather than logging success.
+          if [ "$status" != "200" ]; then
+            echo "::error::Detection sweep returned HTTP $status"
+            exit 1
+          fi

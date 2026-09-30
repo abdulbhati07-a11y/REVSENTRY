@@ -16,6 +16,24 @@ type Listener = (theme: Theme) => void;
 
 const STORAGE_KEY = 'revsentry-theme';
 
+/**
+ * Browser-chrome colours, each matching that theme's `--ink-900` canvas exactly
+ * (dark `3 3 3` → #030303, light `247 245 239` → #f7f5ef), so the mobile
+ * address bar blends into the page in both themes. The same two literals are
+ * repeated in the pre-paint script in app/layout (it must run before hydration,
+ * so it cannot import from here) — keep the two in sync.
+ */
+const THEME_COLOR: Record<Theme, string> = {
+  dark: '#030303',
+  light: '#f7f5ef',
+};
+
+/** Keep <meta name="theme-color"> in step with the active theme. */
+function applyThemeColor(theme: Theme) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', THEME_COLOR[theme]);
+}
+
 class ThemeStore {
   theme: Theme = 'dark';
   private listeners = new Set<Listener>();
@@ -38,6 +56,7 @@ class ThemeStore {
     this.theme = theme;
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = theme;
+      applyThemeColor(theme);
       try {
         localStorage.setItem(STORAGE_KEY, theme);
       } catch {

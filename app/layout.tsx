@@ -51,11 +51,14 @@ export default function RootLayout({
           flash of the wrong palette on reload. Default is dark — byte-identical
           to before. Kept as a raw inline script (not a component) so it runs
           ahead of hydration; that's why <html> carries suppressHydrationWarning.
+          Also syncs <meta name="theme-color"> to the resolved theme so browser
+          chrome follows the toggle; the two colour literals below mirror
+          THEME_COLOR in lib/themeStore.ts and must stay in step.
         */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var t=localStorage.getItem('revsentry-theme');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'dark';}catch(e){document.documentElement.dataset.theme='dark';}})();",
+              "(function(){try{var t=localStorage.getItem('revsentry-theme');var d=(t==='light'||t==='dark')?t:'dark';document.documentElement.dataset.theme=d;var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.setAttribute('content',d==='light'?'#f7f5ef':'#030303');}catch(e){document.documentElement.dataset.theme='dark';}})();",
           }}
         />
         {/*
