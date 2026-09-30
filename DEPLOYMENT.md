@@ -136,22 +136,30 @@ The sweep is served at `/api/detect` on **both verbs**, backed by a single
 implementation (`runSweep` in `app/api/detect/route.ts`) so the two cannot drift
 apart. It runs the full ingest → detect → analyze → alert pipeline for every
 connected store, guarded by `Authorization: Bearer $CRON_SECRET`. `POST` is the
-verb to schedule against; `GET` exists for Vercel Cron.
+verb for custom schedulers; **Vercel Cron calls `GET`**, which is why both exist.
 
 ```bash
 node scripts/gen-secret.mjs        # use for CRON_SECRET too
 ```
 
-- **GitHub Actions** — the default. `.github/workflows/detect.yml` runs every 15
-  minutes and POSTs the endpoint, so the host needs **no** cron configuration.
-  Set two repository secrets: `APP_URL` and `CRON_SECRET`. Note GitHub disables
-  scheduled workflows after 60 days of repository inactivity.
-- **Vercel Cron** — only on a Pro plan or above. Hobby permits cron jobs that run
-  at most **once per day**; a more frequent entry in `vercel.json` fails the
-  deployment outright. On Pro, add back the `crons` block (the GET verb exists
-  for exactly this — Vercel Cron cannot be configured to POST) and delete the
-  Actions workflow. Vercel then sends `Authorization: Bearer $CRON_SECRET`
-  automatically.
+- **Vercel Cron — the default.** The `crons` block in `vercel.json` runs the
+  sweep once daily (`0 6 * * *`, 06:00 UTC). Nothing else needs configuring: with
+  `CRON_SECRET` set on the project, Vercel attaches `Authorization: Bearer
+  $CRON_SECRET` to the request itself, so no credential is stored in the cron
+  config. On Hobby the invocation lands anywhere inside the 06:00–06:59 UTC hour
+  (Hobby scheduling precision is ±59 minutes), so the sweep runs every morning
+  but not at a fixed minute. The daily cadence matches the data model, which
+  records one row per store per day — `metric_points` is keyed on
+  `(store_id, date)`.
+- **Delivery is best-effort.** Vercel does not retry a failed invocation, and a
+  run can occasionally be missed or delivered twice. `runSweep` is designed to be
+  safely re-runnable for exactly this reason — it reconciles from Shopify rather
+  than incrementing counters, so a duplicate pass is harmless.
+- **A sub-daily cadence** needs a different scheduler. Vercel Hobby permits cron
+  jobs that run at most **once per day**; a more frequent entry in `vercel.json`
+  ("Hobby accounts are limited to daily cron jobs") fails the deployment outright.
+  Either upgrade the plan and tighten the schedule, or point an external
+  scheduler at `POST /api/detect` (next bullet).
 - **Any scheduler** — point it at `POST /api/detect`:
 
   ```bash
