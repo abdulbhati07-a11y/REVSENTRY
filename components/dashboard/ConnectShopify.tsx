@@ -28,9 +28,9 @@ export function ConnectShopify() {
         CONNECT YOUR STORE
       </TechnicalLabel>
       <p className="mb-4 max-w-2xl text-sm leading-relaxed text-bone-soft">
-        You&apos;re viewing sample data. Connect a Shopify store to start watching
-        real revenue — REVSENTRY ingests orders, checkouts and refunds, then arms
-        drop detection and AI cause analysis.
+        No store is linked to this account yet. Connect a Shopify store to start
+        watching real revenue — REVSENTRY ingests orders, checkouts and refunds,
+        then arms drop detection and AI cause analysis.
       </p>
       <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSubmit}>
         <input

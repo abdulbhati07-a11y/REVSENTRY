@@ -49,6 +49,9 @@ export function Dashboard({
   animate = false,
   interactive = false,
   cinematicKPIs = false,
+  series,
+  chartLabel,
+  chartDelta,
 }: {
   screen?: boolean;
   metrics?: KpiMetric[];
@@ -66,6 +69,14 @@ export function Dashboard({
    * Triggers the cinematic KPI reveal moment on scroll.
    */
   cinematicKPIs?: boolean;
+  /**
+   * The store's real series to plot, oldest first. When supplied the chart is
+   * this data rather than the seeded illustration, and `chartLabel`/`chartDelta`
+   * describe it. Omitted by the landing page, which keeps its product shot.
+   */
+  series?: number[];
+  chartLabel?: string;
+  chartDelta?: string;
 }) {
   const [tab, setTab] = useState(0);
   const view = interactive ? VIEWS[tab] : null;
@@ -176,17 +187,18 @@ export function Dashboard({
             <div className="col-span-1 flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4 lg:col-span-2">
               <div className="mb-2 flex items-center justify-between">
                 <span className="tech-label text-bone-soft">
-                  {view ? view.chartLabel : 'REVENUE VELOCITY · 30D'}
+                  {chartLabel ?? (view ? view.chartLabel : 'REVENUE VELOCITY · 30D')}
                 </span>
                 <span className="text-[0.65rem] text-ember-bright">
-                  {view ? view.chartDelta : '-8.4%'}
+                  {chartDelta ?? (view ? view.chartDelta : '-8.4%')}
                 </span>
               </div>
               <div className="min-h-[90px] flex-1">
                 <SignalGraph
-                  key={view ? view.seed : 11}
+                  key={series ? 'live' : view ? view.seed : 11}
                   seed={view ? view.seed : 11}
-                  dip={view ? view.dip : true}
+                  dip={series ? false : view ? view.dip : true}
+                  values={series}
                   animate={animate}
                 />
               </div>

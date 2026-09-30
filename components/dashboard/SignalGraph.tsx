@@ -16,6 +16,13 @@ interface SignalGraphProps {
   /** Highlight a dip near the end to echo the "revenue velocity" story. */
   dip?: boolean;
   /**
+   * A real series to plot, oldest first — one entry per day. When supplied, the
+   * seeded generator below is bypassed entirely and the line is the store's
+   * actual numbers. Callers that omit it (the landing page's product shot) keep
+   * rendering the illustrative curve exactly as before.
+   */
+  values?: number[];
+  /**
    * Draw the line on when the chart scrolls into view. Opt-in: on the landing
    * page the same chart is part of a still product shot inside the 3D scene.
    */
@@ -36,26 +43,39 @@ export function SignalGraph({
   seed = 7,
   dip = true,
   animate = false,
+  values,
 }: SignalGraphProps) {
   const root = useRef<SVGSVGElement>(null);
   const { line, area, dot } = useMemo(() => {
     const w = 320;
     const h = height;
     const pad = 6;
-    const vals: number[] = [];
-    let acc = 0.5;
-    for (let i = 0; i < points; i++) {
-      acc += (seeded(seed + i) - 0.5) * 0.22;
-      acc = Math.max(0.18, Math.min(0.9, acc));
-      // gentle upward drift then a dip toward the end
-      const drift = (i / points) * 0.25;
-      let v = acc + drift;
-      if (dip && i > points * 0.72) {
-        v -= (i - points * 0.72) / points * 1.5;
+    let vals: number[];
+    if (values) {
+      // Real series. Normalised into the same band the seeded chart occupies so
+      // the line keeps identical padding either way, and a flat series (every
+      // day the same) sits on the centre line instead of collapsing to zero.
+      const src = values.length === 1 ? [values[0], values[0]] : values;
+      const min = Math.min(...src);
+      const max = Math.max(...src);
+      const span = max - min;
+      vals = src.map((v) => 0.08 + (span > 0 ? (v - min) / span : 0.5) * 0.84);
+    } else {
+      vals = [];
+      let acc = 0.5;
+      for (let i = 0; i < points; i++) {
+        acc += (seeded(seed + i) - 0.5) * 0.22;
+        acc = Math.max(0.18, Math.min(0.9, acc));
+        // gentle upward drift then a dip toward the end
+        const drift = (i / points) * 0.25;
+        let v = acc + drift;
+        if (dip && i > points * 0.72) {
+          v -= (i - points * 0.72) / points * 1.5;
+        }
+        vals.push(Math.max(0.08, Math.min(0.95, v)));
       }
-      vals.push(Math.max(0.08, Math.min(0.95, v)));
     }
-    const stepX = (w - pad * 2) / (points - 1);
+    const stepX = (w - pad * 2) / (vals.length - 1);
     const toXY = (v: number, i: number) => {
       const x = pad + i * stepX;
       const y = pad + (1 - v) * (h - pad * 2);
@@ -66,7 +86,7 @@ export function SignalGraph({
     const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${h - pad} L${pad},${h - pad} Z`;
     const dot = pts[pts.length - 1];
     return { line, area, dot };
-  }, [points, height, seed, dip]);
+  }, [points, height, seed, dip, values]);
 
   useIsomorphicLayoutEffect(() => {
     const svg = root.current;

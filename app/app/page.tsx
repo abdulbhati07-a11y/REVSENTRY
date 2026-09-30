@@ -15,9 +15,10 @@ import { AIInsight } from '@/components/dashboard/AIInsight';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { AutomationFlow } from '@/components/dashboard/AutomationFlow';
 import { ConnectShopify } from '@/components/dashboard/ConnectShopify';
-import { STATUS_LINE } from '@/lib/constants';
 
 type DashboardData = {
+  connected: boolean;
+  hasData: boolean;
   live: boolean;
   storeName: string;
   metrics: { key: string; label: string; value: string; delta: string; trend: 'up' | 'down' }[];
@@ -34,7 +35,11 @@ type DashboardData = {
     action: string;
   };
   statusLine: { label: string; value: string }[];
+  series: number[];
 };
+
+/** How often the dashboard re-reads the store while it is on screen. */
+const REFRESH_MS = 30_000;
 
 /**
  * /app — the live product dashboard. Fetches /api/dashboard on mount: when the
@@ -53,25 +58,50 @@ export default function AppPage() {
 
   useEffect(() => {
     let alive = true;
-    fetch('/api/dashboard', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((d: DashboardData) => {
-        if (!alive) return;
-        setData(d);
-        // Live data changes the page height after ScrollTrigger already measured,
-        // so re-measure on the next frame — otherwise scroll-linked reveals on
-        // this page stay parked at their start state.
-        requestAnimationFrame(() => ScrollTrigger.refresh());
-      })
-      .catch(() => {});
+
+    const load = () =>
+      fetch('/api/dashboard', { credentials: 'include' })
+        .then((r) => r.json())
+        .then((d: DashboardData) => {
+          if (!alive) return;
+          setData(d);
+          // Live data changes the page height after ScrollTrigger already
+          // measured, so re-measure on the next frame — otherwise scroll-linked
+          // reveals on this page stay parked at their start state.
+          requestAnimationFrame(() => ScrollTrigger.refresh());
+        })
+        .catch(() => {});
+
+    load();
+    // Re-read on an interval so the figures on screen are the store's current
+    // ones rather than whatever they were when the tab was opened.
+    const id = window.setInterval(load, REFRESH_MS);
+
     return () => {
       alive = false;
+      window.clearInterval(id);
     };
   }, []);
 
-  const statusLine = data?.statusLine ?? STATUS_LINE;
-  const storeName = data?.storeName ?? 'Aero Supply Co.';
-  const live = data?.live ?? false;
+  // Nothing is invented while the first read is in flight: an absent reading
+  // renders as an em-dash rather than a plausible-looking number.
+  const connected = data?.connected ?? false;
+  const hasData = data?.hasData ?? false;
+  const storeName = data?.storeName ?? '—';
+  const statusLine = data?.statusLine ?? [];
+  const revenueDelta = data?.metrics.find((m) => m.key === 'revenue')?.delta;
+  // The AI panel falls back to this while the first read is in flight, so it
+  // never shows the landing page's illustrative analysis as if it were yours.
+  const insight = data?.insight ?? {
+    system: 'REVSENTRY AI',
+    status: 'SYNCING',
+    causeLabel: 'LIKELY CAUSE',
+    cause: 'Reading your store…',
+    confidenceLabel: 'CONFIDENCE',
+    confidence: '—',
+    actionLabel: 'RECOMMENDED ACTION',
+    action: '—',
+  };
 
   return (
     <PageShell showFooter={false} className="pb-24">
@@ -91,7 +121,13 @@ export default function AppPage() {
             </h1>
             <div className="mt-3 flex items-center gap-4">
               <TechnicalLabel dot className="text-ember-bright">
-                {live ? 'LIVE · SHOPIFY CONNECTED' : 'DEMO · SAMPLE DATA'}
+                {!data
+                  ? 'SYNCING'
+                  : !connected
+                    ? 'NOT CONNECTED'
+                    : hasData
+                      ? 'LIVE · SHOPIFY CONNECTED'
+                      : 'LIVE · AWAITING DATA'}
               </TechnicalLabel>
               <Link
                 href="/alerts"
@@ -126,7 +162,9 @@ export default function AppPage() {
           </RevealGroup>
         </div>
 
-        {!live && (
+        {/* Only for a genuinely unlinked account. A connected store with no
+            history yet is a different state and gets its empty state instead. */}
+        {data && !connected && (
           <Reveal variant="mask" className="mb-6">
             <ConnectShopify />
           </Reveal>
@@ -137,10 +175,13 @@ export default function AppPage() {
           <GlassPanel accent glow className="p-2 sm:p-3">
             <div className="h-[560px] w-full sm:h-[620px]">
               <Dashboard
-                metrics={data?.metrics}
-                statusLine={data?.statusLine}
-                activity={data?.activity}
+                metrics={data?.metrics ?? []}
+                statusLine={data?.statusLine ?? []}
+                activity={data?.activity ?? []}
                 brandName={storeName}
+                series={hasData ? data?.series : undefined}
+                chartLabel="NET REVENUE · 30D"
+                chartDelta={hasData ? revenueDelta : undefined}
                 animate
                 interactive
               />
@@ -157,7 +198,7 @@ export default function AppPage() {
         >
           <GlassPanel data-reveal-card accent glow hover className="lg:col-span-5">
             <div className="p-6">
-              <AIInsight insight={data?.insight} animate />
+              <AIInsight insight={insight} animate />
             </div>
           </GlassPanel>
 
@@ -166,7 +207,7 @@ export default function AppPage() {
               <TechnicalLabel dot className="mb-5 text-ember-bright">
                 RECENT ACTIVITY
               </TechnicalLabel>
-              <ActivityFeed max={6} items={data?.activity} animate />
+              <ActivityFeed max={6} items={data?.activity ?? []} animate />
             </div>
           </GlassPanel>
         </RevealGroup>
