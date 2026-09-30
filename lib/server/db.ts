@@ -280,6 +280,28 @@ export async function updateStore(id: string, patch: Partial<Store>): Promise<St
   return s;
 }
 
+/**
+ * Revoke a store's Shopify access when the merchant removes the app.
+ *
+ * Clears the offline token rather than deleting the row. Every surface derives
+ * "connected" from `Boolean(store.accessToken)` (/api/account, /api/alerts,
+ * /api/auth/me) and `runPipeline` gates ingestion on it, so nulling the token
+ * both stops every Admin API call and flips the dashboard to "Not connected" —
+ * while keeping the metric history in case the merchant reinstalls.
+ */
+export async function disconnectStore(id: string): Promise<Store | undefined> {
+  if (remote()) {
+    const row = await pgUpdate<Row>('stores', { id: `eq.${id}` }, { access_token: null });
+    return row ? toStore(row) : undefined;
+  }
+  const db = load();
+  const s = db.stores.find((x) => x.id === id);
+  if (!s) return undefined;
+  s.accessToken = undefined;
+  persist();
+  return s;
+}
+
 /* =============================== metrics =============================== */
 
 export async function getMetrics(storeId: string): Promise<MetricPoint[]> {

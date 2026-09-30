@@ -34,7 +34,7 @@ export const env = {
     apiKey: get('SHOPIFY_API_KEY'),
     apiSecret: get('SHOPIFY_API_SECRET'),
     scopes: get('SHOPIFY_SCOPES') ?? 'read_orders,read_products,read_reports',
-    apiVersion: get('SHOPIFY_API_VERSION') ?? '2024-10',
+    apiVersion: get('SHOPIFY_API_VERSION') ?? '2026-07',
   },
 
   stripe: {

@@ -102,6 +102,22 @@ local work.
    `orders/create`, `orders/updated`, `refunds/create`, and `app/uninstalled`
    to `{APP_URL}/api/shopify/webhooks`. No manual webhook setup required; the
    endpoint verifies each delivery's HMAC before running the pipeline.
+5. **Uninstall disconnects the store.** `app/uninstalled` is handled separately
+   from the order webhooks: the route clears the store's access token and returns
+   without running the pipeline. The row and its metric history are kept, so a
+   merchant who reinstalls picks up where they left off. Nothing else needs to
+   change — every surface derives "connected" from whether a token is present
+   (`/api/account`, `/api/alerts`, `/api/auth/me`), and `runPipeline` gates
+   ingestion on it, so a revoked token both stops all Admin API calls and flips
+   the dashboard to "Not connected". Without this, a merchant who removed the app
+   would keep being swept daily against a dead token.
+6. **API version.** `SHOPIFY_API_VERSION` defaults to a current stable release
+   (`lib/server/env.ts`). Shopify ships a new stable version each quarter
+   (Jan/Apr/Jul/Oct) and supports each for at least 12 months, so the default
+   wants revisiting roughly once a year. A retired version does not error — calls
+   **fall forward** to the oldest version Shopify still serves — so an outdated
+   pin degrades quietly rather than loudly. Set it explicitly only to hold a
+   version deliberately.
 
 Install flow for a merchant: sign in → `/app` → **Connect Shopify** → enter
 `store.myshopify.com` → consent → redirected back with data ingested.

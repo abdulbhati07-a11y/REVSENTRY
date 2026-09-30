@@ -382,4 +382,81 @@ describe('POST /api/shopify/webhooks', () => {
     // Nothing was ingested, so no Admin API call went out.
     expect(calls.filter((c) => c.url.includes('/admin/'))).toHaveLength(0);
   });
+
+  it('disconnects the store on app/uninstalled instead of running the pipeline', async () => {
+    const { calls } = mockFetch(() => ({ body: { orders: [] } }));
+    await loadShopify();
+    const db = await import('@/lib/server/db');
+    await db.upsertStore({
+      id: 's-2',
+      userId: 'u-1',
+      shopDomain: 'gone.myshopify.com',
+      accessToken: 'shpat_revoked_by_uninstall',
+      dropThresholdPct: 12,
+    });
+
+    const body = JSON.stringify({ shop_domain: 'gone.myshopify.com' });
+    const { POST } = await import('@/app/api/shopify/webhooks/route');
+    const res = await POST(
+      post(body, {
+        'x-shopify-hmac-sha256': shopifyWebhookHmac(body),
+        'x-shopify-shop-domain': 'gone.myshopify.com',
+        'x-shopify-topic': 'app/uninstalled',
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, disconnected: true });
+    // The token is revoked, so no Admin API call may go out.
+    expect(calls.filter((c) => c.url.includes('/admin/'))).toHaveLength(0);
+
+    const store = await db.findStoreByDomain('gone.myshopify.com');
+    expect(store?.accessToken).toBeUndefined();
+  });
+
+  it('keeps the store connected and ingests on an order webhook', async () => {
+    const { calls } = mockFetch(() => ({ body: { orders: [] } }));
+    await loadShopify();
+    const db = await import('@/lib/server/db');
+    await db.upsertStore({
+      id: 's-3',
+      userId: 'u-1',
+      shopDomain: 'live.myshopify.com',
+      accessToken: 'shpat_still_valid',
+      dropThresholdPct: 12,
+    });
+
+    const body = JSON.stringify({ id: 1 });
+    const { POST } = await import('@/app/api/shopify/webhooks/route');
+    const res = await POST(
+      post(body, {
+        'x-shopify-hmac-sha256': shopifyWebhookHmac(body),
+        'x-shopify-shop-domain': 'live.myshopify.com',
+        'x-shopify-topic': 'orders/create',
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    // A token is present, so this one does ingest — the branch must not be
+    // broad enough to swallow ordinary order traffic.
+    expect(calls.filter((c) => c.url.includes('/admin/')).length).toBeGreaterThan(0);
+
+    const store = await db.findStoreByDomain('live.myshopify.com');
+    expect(store?.accessToken).toBe('shpat_still_valid');
+  });
+
+  it('still rejects an unsigned app/uninstalled', async () => {
+    await loadShopify();
+    const { POST } = await import('@/app/api/shopify/webhooks/route');
+    // The uninstall branch sits behind the HMAC check, so an unsigned delivery
+    // cannot disconnect a store.
+    const res = await POST(
+      post('{}', {
+        'x-shopify-shop-domain': 'gone.myshopify.com',
+        'x-shopify-topic': 'app/uninstalled',
+      }),
+    );
+    expect(res.status).toBe(401);
+  });
 });

@@ -363,6 +363,23 @@ describe('repository mapping — stores', () => {
 
     expect(sentBody('PATCH', 'stores')).toEqual({ drop_threshold_pct: 30 });
   });
+
+  it('revokes a store by nulling access_token and leaves the row in place', async () => {
+    // A copy — the fake PostgREST applies PATCH in place, and STORE_ROW is
+    // shared with the read-only tests above.
+    seed('stores', [{ ...STORE_ROW }]);
+
+    const store = await db.disconnectStore('s-1');
+
+    expect(sentBody('PATCH', 'stores')).toEqual({ access_token: null });
+    // The row survives so the metric history is kept for a reinstall.
+    expect(tables.get('stores')).toHaveLength(1);
+    expect(store!.accessToken).toBeUndefined();
+  });
+
+  it('reports no store when disconnecting an id that does not exist', async () => {
+    expect(await db.disconnectStore('nope')).toBeUndefined();
+  });
 });
 
 /* ================================= metrics ================================ */
