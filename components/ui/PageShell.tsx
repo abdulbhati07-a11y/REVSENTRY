@@ -10,6 +10,7 @@ import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { CustomCursor } from '@/components/ui/CustomCursor';
 import { NoiseOverlay } from '@/components/ui/NoiseOverlay';
 import { SmartLink } from '@/components/ui/SmartLink';
+import { Logo } from '@/components/ui/Logo';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { AmbientGrid } from '@/components/motion/AmbientGrid';
 import { AuroraField } from '@/components/motion/AuroraField';
@@ -126,9 +127,10 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
       <nav className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8 md:h-20">
         <Link
           href="/"
-          className="group display relative text-base tracking-wider2 text-bone md:text-lg"
+          className="group display relative flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
           data-cursor="expand"
         >
+          <Logo />
           {BRAND.name}
           <span className="absolute -bottom-1 left-0 h-px w-0 bg-ember transition-[width] duration-500 ease-cinematic group-hover:w-full" />
         </Link>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-label="REVSENTRY">
+  <!--
+    REVSENTRY app icon — symbol only, no text (Shopify forbids spelled-out names).
+
+    This is the same drawing as components/ui/Logo.tsx and app/icon.svg, scaled
+    up 42x and given the solid ground Shopify requires. One mark at every size:
+    22px in the site header, 16px in a browser tab, 1200px here. Those three were
+    briefly different drawings; they are not any more, because a brand whose
+    small mark and large mark disagree is two brands.
+
+    Colours are literal rather than theme tokens — this file is rendered outside
+    the document, so there is no cascade for a var() to resolve against. Kept in
+    sync with app/globals.css by hand:
+      ink 900  #030303   bone #F3F1EB   ember #FF6A00
+
+    Corners are square on purpose: Shopify masks the icon itself, and baking a
+    radius in would double up and show a light wedge at the corners.
+  -->
+  <defs>
+    <radialGradient id="ping" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF6A00" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#FF6A00" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#FF6A00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- solid ground -->
+  <rect width="1200" height="1200" fill="#030303"/>
+
+  <!-- the alert firing, behind the ring -->
+  <circle cx="759" cy="727" r="430" fill="url(#ping)"/>
+
+  <!-- healthy revenue: flat, neutral, lower emphasis than the drop -->
+  <path d="M234 265H465" fill="none" stroke="#F3F1EB" stroke-opacity="0.5"
+        stroke-width="118" stroke-linecap="round"/>
+
+  <!-- the drop -->
+  <path d="M465 265L759 727" fill="none" stroke="#FF6A00"
+        stroke-width="118" stroke-linecap="round"/>
+
+  <!-- sentry lock -->
+  <circle cx="759" cy="727" r="218" fill="none" stroke="#FF6A00"
+          stroke-opacity="0.6" stroke-width="97"/>
+
+  <!-- terminus -->
+  <circle cx="759" cy="727" r="97" fill="#F3F1EB"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" role="img" aria-label="REVSENTRY">
+  <!--
+    REVSENTRY favicon.
+
+    The same mark as components/ui/Logo.tsx, given the solid ground it needs to
+    survive a browser tab: the tab bar can be light or dark and the page has no
+    say in it, so the icon carries its own contrast rather than inheriting one.
+
+    Colours are literal here rather than theme tokens — a favicon is rendered
+    outside the document, so there is no cascade for a var() to resolve against.
+    Kept in sync with app/globals.css by hand: ink 900 #030303, bone #F3F1EB,
+    ember #FF6A00.
+  -->
+  <rect width="24" height="24" fill="#030303"/>
+
+  <!-- healthy revenue: flat, neutral -->
+  <path d="M3.4 4.1H8.9" stroke="#F3F1EB" stroke-opacity="0.5" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- the drop -->
+  <path d="M8.9 4.1L15.9 15.1" stroke="#FF6A00" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- sentry lock -->
+  <circle cx="15.9" cy="15.1" r="5.2" fill="none" stroke="#FF6A00" stroke-opacity="0.6" stroke-width="2.3"/>
+  <!-- terminus -->
+  <circle cx="15.9" cy="15.1" r="2.3" fill="#F3F1EB"/>
+</svg>

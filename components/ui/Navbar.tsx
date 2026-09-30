@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NAV_LINKS, BRAND } from '@/lib/constants';
 import { SmartLink } from '@/components/ui/SmartLink';
+import { Logo } from '@/components/ui/Logo';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -35,9 +36,10 @@ export function Navbar() {
       <nav className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8 md:h-20">
         <SmartLink
           href="/#hero"
-          className="display text-base tracking-wider2 text-bone md:text-lg"
+          className="display flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
           data-cursor="expand"
         >
+          <Logo />
           {BRAND.name}
         </SmartLink>
 
