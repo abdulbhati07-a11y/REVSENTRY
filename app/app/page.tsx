@@ -124,10 +124,10 @@ export default function AppPage() {
                 {!data
                   ? 'SYNCING'
                   : !connected
-                    ? 'NOT CONNECTED'
+                    ? 'SAMPLE DATA · CONNECT YOUR STORE'
                     : hasData
                       ? 'LIVE · SHOPIFY CONNECTED'
-                      : 'LIVE · AWAITING DATA'}
+                      : 'LIVE · AWAITING DATA · NO ORDERS YET'}
               </TechnicalLabel>
               <Link
                 href="/alerts"
@@ -179,9 +179,15 @@ export default function AppPage() {
                 statusLine={data?.statusLine ?? []}
                 activity={data?.activity ?? []}
                 brandName={storeName}
-                series={data?.series ?? []}
-                chartLabel="NET REVENUE · 30D"
-                chartDelta={hasData ? revenueDelta : undefined}
+                /*
+                 * A linked store is plotted from its own data — including the
+                 * honest case where that data is "none yet". An unlinked account
+                 * keeps the sample dashboard, chart and all, because that is the
+                 * tour a new customer is here to see.
+                 */
+                series={connected ? data?.series ?? [] : undefined}
+                chartLabel={connected ? 'NET REVENUE · 30D' : undefined}
+                chartDelta={connected ? (hasData ? revenueDelta : '—') : undefined}
                 animate
                 interactive
               />
