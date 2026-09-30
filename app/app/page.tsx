@@ -179,7 +179,7 @@ export default function AppPage() {
                 statusLine={data?.statusLine ?? []}
                 activity={data?.activity ?? []}
                 brandName={storeName}
-                series={hasData ? data?.series : undefined}
+                series={data?.series ?? []}
                 chartLabel="NET REVENUE · 30D"
                 chartDelta={hasData ? revenueDelta : undefined}
                 animate

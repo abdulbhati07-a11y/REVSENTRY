@@ -80,6 +80,13 @@ export function Dashboard({
 }) {
   const [tab, setTab] = useState(0);
   const view = interactive ? VIEWS[tab] : null;
+  /**
+   * A `series` prop means the caller has real data to plot — including the case
+   * where the real answer is "none yet" (`[]`). Only in that mode does the chart
+   * refuse to fall back to the seeded illustration, which would otherwise draw a
+   * convincing curve for a store that has never had an order.
+   */
+  const hasSeries = series !== undefined;
 
   return (
     <div
@@ -187,20 +194,29 @@ export function Dashboard({
             <div className="col-span-1 flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4 lg:col-span-2">
               <div className="mb-2 flex items-center justify-between">
                 <span className="tech-label text-bone-soft">
-                  {chartLabel ?? (view ? view.chartLabel : 'REVENUE VELOCITY · 30D')}
+                  {chartLabel ??
+                    (hasSeries ? 'NET REVENUE · 30D' : view ? view.chartLabel : 'REVENUE VELOCITY · 30D')}
                 </span>
                 <span className="text-[0.65rem] text-ember-bright">
-                  {chartDelta ?? (view ? view.chartDelta : '-8.4%')}
+                  {chartDelta ?? (hasSeries ? '—' : view ? view.chartDelta : '-8.4%')}
                 </span>
               </div>
               <div className="min-h-[90px] flex-1">
-                <SignalGraph
-                  key={series ? 'live' : view ? view.seed : 11}
-                  seed={view ? view.seed : 11}
-                  dip={series ? false : view ? view.dip : true}
-                  values={series}
-                  animate={animate}
-                />
+                {hasSeries && series.length === 0 ? (
+                  <div className="flex h-full items-center justify-center rounded border border-dashed border-bone/10">
+                    <span className="tech-label text-[0.55rem] text-bone-mute">
+                      NO DATA YET · WAITING FOR THE FIRST ORDER
+                    </span>
+                  </div>
+                ) : (
+                  <SignalGraph
+                    key={hasSeries ? 'live' : view ? view.seed : 11}
+                    seed={view ? view.seed : 11}
+                    dip={hasSeries ? false : view ? view.dip : true}
+                    values={series}
+                    animate={animate}
+                  />
+                )}
               </div>
             </div>
             <div className="flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4">
