@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configured } from './env';
-import { pgInsert, pgRpc, pgSelect, pgSelectOne, pgUpdate, pgUpsert } from './supabase';
+import { pgDelete, pgInsert, pgRpc, pgSelect, pgSelectOne, pgUpdate, pgUpsert } from './supabase';
 import type { Alert, MetricPoint, Store, User } from './types';
 
 /* ============================ file backend ============================ */
@@ -434,4 +434,33 @@ export async function bumpRateLimit(bucket: string, windowStart: Date): Promise<
   db.rateLimits.push({ bucket, windowStart: iso, count: 1 });
   persist();
   return 1;
+}
+
+/**
+ * Delete rate-limit windows that closed before `before`, returning how many rows
+ * were removed.
+ *
+ * Every login and signup attempt writes a row and nothing else ever clears them,
+ * so without this the table grows without bound. The daily sweep calls it.
+ *
+ * The caller passes a cutoff at least a full day in the past
+ * (`RATE_LIMIT_RETENTION_MS`) while the longest window is one hour, so a window
+ * that is still counting can never be eligible — pruning cannot hand anyone a
+ * fresh allowance.
+ */
+export async function pruneRateLimits(before: Date): Promise<number> {
+  const iso = before.toISOString();
+  if (remote()) {
+    return pgDelete('rate_limits', { window_start: `lt.${iso}` });
+  }
+  const db = load();
+  // Stored window starts are fixed-width UTC ISO strings, so a lexicographic
+  // comparison orders them correctly without parsing each one.
+  const keep = db.rateLimits.filter((r) => r.windowStart >= iso);
+  const removed = db.rateLimits.length - keep.length;
+  if (removed) {
+    db.rateLimits = keep;
+    persist();
+  }
+  return removed;
 }

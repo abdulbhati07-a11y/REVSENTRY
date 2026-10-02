@@ -72,11 +72,12 @@ psql "$DATABASE_URL" -f schema.sql
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. **SQL Editor → New query →** paste `schema.sql` → **Run**. This creates the
-   `users`, `stores`, `metric_points`, and `alerts` tables.
+   `users`, `stores`, `metric_points`, `alerts` and `rate_limits` tables, plus
+   the `bump_rate_limit` function the auth rate limiter calls.
 3. Grab credentials from **Project Settings** → **API** → `Project URL` +
    `service_role` key → set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 4. Keep the `service_role` key server-side only — never `NEXT_PUBLIC_*`. It
-   bypasses RLS, so leave **RLS enabled with no policies** on all four tables:
+   bypasses RLS, so leave **RLS enabled with no policies** on all five tables:
    server routes keep full access via `service_role`, while the `anon` key gets
    nothing if it ever reaches a browser. Do not add policies, and do not use the
    `anon` key anywhere in this app — no client ever queries Postgres directly.
@@ -167,6 +168,10 @@ node scripts/gen-secret.mjs        # use for CRON_SECRET too
   but not at a fixed minute. The daily cadence matches the data model, which
   records one row per store per day — `metric_points` is keyed on
   `(store_id, date)`.
+- **Housekeeping.** Every run also deletes `rate_limits` windows that closed more
+  than a day ago (`RATE_LIMIT_RETENTION_MS` in `lib/server/rateLimit.ts`), since
+  every login and signup attempt writes a row and nothing else clears them. It is
+  best-effort and never affects the sweep result.
 - **Delivery is best-effort.** Vercel does not retry a failed invocation, and a
   run can occasionally be missed or delivered twice. `runSweep` is designed to be
   safely re-runnable for exactly this reason — it reconciles from Shopify rather

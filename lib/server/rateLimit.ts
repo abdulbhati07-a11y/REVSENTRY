@@ -38,6 +38,15 @@ export const LOGIN_RULE: RateLimitRule = { windowMs: 15 * 60_000, limit: 10 };
  */
 export const SIGNUP_RULE: RateLimitRule = { windowMs: 60 * 60_000, limit: 20 };
 
+/**
+ * How long a closed window is kept before the daily sweep deletes it.
+ *
+ * Comfortably longer than either window above, which is the point: a window that
+ * is still counting is always far newer than this cutoff, so pruning can never
+ * reset a live counter and hand a caller a fresh allowance.
+ */
+export const RATE_LIMIT_RETENTION_MS = 24 * 60 * 60_000;
+
 /** Normalize an email the same way the auth routes do, for a stable bucket. */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();

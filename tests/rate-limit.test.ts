@@ -274,6 +274,45 @@ describe('rate limiting — Supabase (production) backend', () => {
   });
 });
 
+/* =========================== window retention =========================== */
+
+describe('rate-limit window retention', () => {
+  it('prunes closed windows and leaves the counting one untouched (local store)', async () => {
+    const db = await loadLocal<typeof import('@/lib/server/db')>('@/lib/server/db');
+    const now = Date.now();
+    const longAgo = new Date(now - 48 * 60 * 60_000);
+    const current = new Date(now - 60_000);
+
+    await db.bumpRateLimit('login:203.0.113.1:a@example.test', longAgo);
+    await db.bumpRateLimit('login:203.0.113.1:a@example.test', longAgo);
+    await db.bumpRateLimit('login:203.0.113.2:b@example.test', current);
+
+    expect(await db.pruneRateLimits(new Date(now - 24 * 60 * 60_000))).toBe(1);
+
+    // The live window kept its count; the pruned one starts over from zero.
+    expect(await db.bumpRateLimit('login:203.0.113.2:b@example.test', current)).toBe(2);
+    expect(await db.bumpRateLimit('login:203.0.113.1:a@example.test', longAgo)).toBe(1);
+  });
+
+  it('issues exactly one bounded DELETE against the remote store', async () => {
+    const { mod, calls } = await loadRemote<typeof import('@/lib/server/db')>(
+      '@/lib/server/db',
+      () => ({ body: [], headers: { 'content-range': '*/7' } }),
+    );
+
+    // The count comes back from Content-Range, not a returned row set.
+    expect(await mod.pruneRateLimits(new Date('2026-01-01T00:00:00.000Z'))).toBe(7);
+
+    const deletes = calls.filter((c) => c.url.includes('/rest/v1/rate_limits'));
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0].init.method).toBe('DELETE');
+    // Bounded by the cutoff — an unfiltered DELETE would wipe live windows too.
+    expect(decodeURIComponent(deletes[0].url)).toContain(
+      'window_start=lt.2026-01-01T00:00:00.000Z',
+    );
+  });
+});
+
 /* ============================ storage failure =========================== */
 
 describe('rate limiting — storage failure', () => {

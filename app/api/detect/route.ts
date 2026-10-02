@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { env } from '@/lib/server/env';
-import { getAllStores } from '@/lib/server/db';
+import { getAllStores, pruneRateLimits } from '@/lib/server/db';
+import { RATE_LIMIT_RETENTION_MS } from '@/lib/server/rateLimit';
 import { runPipeline } from '@/lib/server/pipeline';
 
 export const runtime = 'nodejs';
@@ -47,6 +48,16 @@ async function runSweep(req: Request) {
     } catch (err) {
       results.push({ store: store.shopDomain, error: err instanceof Error ? err.message : 'failed' });
     }
+  }
+
+  // Housekeeping: drop rate-limit windows that closed over a day ago so
+  // `rate_limits` does not grow without bound — nothing else ever clears them.
+  // Best-effort and deliberately absent from the response: a failure here is not
+  // a sweep failure, and it must never withhold an alert.
+  try {
+    await pruneRateLimits(new Date(Date.now() - RATE_LIMIT_RETENTION_MS));
+  } catch {
+    /* housekeeping only — never affects the sweep result */
   }
 
   return NextResponse.json({ ran: results.length, results });
