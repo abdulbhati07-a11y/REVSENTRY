@@ -125,25 +125,61 @@ Install flow for a merchant: sign in → `/app` → **Connect Shopify** → ente
 
 ---
 
-## 4. Stripe
+## 4. Billing (Paddle)
 
-1. Set `STRIPE_SECRET_KEY`.
-2. Create the three recurring monthly prices (amounts mirror `lib/constants`
-   PRICING — $29 / $59 / $99):
+Paddle is the live billing path. `lib/server/env.ts` refuses to build production
+without the variables below, because every Paddle misconfiguration fails
+*quietly* — an inert Subscribe button, a live customer shown a test checkout, or
+a charge with no access granted. This section is what the startup error points at.
+
+1. **Create the catalog** against the sandbox:
 
    ```bash
-   STRIPE_SECRET_KEY=sk_live_xxx node scripts/stripe-setup.mjs
+   PADDLE_API_KEY=pdl_sdbx_apikey_xxx node scripts/paddle-setup.mjs
    ```
 
-   Paste the printed IDs into `STRIPE_PRICE_STARTER` / `_GROWTH` / `_SCALE`.
-3. Add a webhook endpoint at `{APP_URL}/api/stripe/webhook` for events
-   `checkout.session.completed`, `customer.subscription.created`,
-   `customer.subscription.updated`, `customer.subscription.deleted`. Copy its
-   signing secret into `STRIPE_WEBHOOK_SECRET` (the route verifies the
-   `t=…,v1=…` signature before applying any change).
+   The script picks its API host from the key prefix, so a `pdl_live_` key can
+   never be run against sandbox or vice versa. Paste the printed IDs into
+   `PADDLE_PRICE_STARTER` / `_GROWTH` (and `_SCALE`, optional — that tier is sold
+   by demo and has no checkout) plus each `_ANNUAL` counterpart.
 
-Checkout uses a 14-day trial; the billing portal is wired at
-`/api/stripe/portal`.
+2. **Set `PADDLE_ENVIRONMENT`** to exactly `sandbox` or `live`. Any other value —
+   `production`, `Sandbox`, `test`, `staging` — is rejected rather than guessed,
+   since guessing is what puts real money through a test account.
+
+3. **Set `PADDLE_CLIENT_TOKEN`** (`test_…` / `live_…`) from
+   **Paddle > Developer tools > Authentication**. It is public by design:
+   Paddle.js holds it in the browser. The API key is not interchangeable with it
+   and never reaches the client.
+
+4. **Create the notification destination** at
+   **Paddle > Developer tools > Notifications → New destination**:
+
+   - URL: `{APP_URL}/api/paddle/webhook`
+   - Events: `transaction.completed`, `subscription.created`,
+     `subscription.updated`, `subscription.canceled`
+
+   Copy its secret (`pdl_ntfset_…`) into `PADDLE_WEBHOOK_SECRET`. It is
+   **per-destination** — sandbox and live get separate destinations and separate
+   secrets, never a shared one. The route verifies the `ts=…;h1=…` signature over
+   the raw body before applying anything, so this secret is also what makes the
+   public endpoint safe.
+
+5. **Set the default payment link** — dashboard-only, so it cannot be scripted:
+   **Paddle > Checkout > Checkout settings**. On sandbox `localhost` is fine; on
+   live it must be a real, approved domain or checkouts fail.
+
+Checkout opens as an overlay on `/pricing` and redirects to `/welcome` on
+success. Subscription state is applied by the webhook; access is granted by
+`hasPaidAccess` in `lib/server/entitlements.ts`, which requires status `active`
+or `trialing` (`past_due` is deliberately *not* entitled — see that file).
+Cancellations scheduled for the end of the paid period keep status `active`, so
+the customer retains access for exactly the period they paid for.
+
+`STRIPE_*` variables and `/api/stripe/webhook` still exist and still work, but
+Stripe cannot onboard Pakistan-based sellers, which is why Paddle is the live
+path. The Stripe checkout uses a 14-day trial where Paddle uses 7 — if Stripe is
+fully retired, remove both the variables and `lib/server/stripe.ts`.
 
 ---
 

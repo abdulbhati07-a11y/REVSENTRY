@@ -22,6 +22,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+  TEST_PADDLE_ENV,
   TEST_SESSION_SECRET,
   TEST_SUPABASE_ENV,
   TEST_SUPABASE_SERVICE_ROLE_KEY,
@@ -33,9 +34,19 @@ import {
 
 afterAll(cleanupTempDirs);
 
-/** Production env with a valid session secret; callers add/omit Supabase keys. */
+/**
+ * Production env with a valid session secret and a configured Paddle account;
+ * callers add/omit Supabase keys. The Paddle half is supplied unconditionally so
+ * these scenarios isolate the persistence guard — production checks persistence
+ * first, so omitting Supabase still fails with the Supabase message.
+ */
 const prod = (overrides: Record<string, string | undefined> = {}) => {
-  resetEnv({ NODE_ENV: 'production', SESSION_SECRET: TEST_SESSION_SECRET, ...overrides });
+  resetEnv({
+    NODE_ENV: 'production',
+    SESSION_SECRET: TEST_SESSION_SECRET,
+    ...TEST_PADDLE_ENV,
+    ...overrides,
+  });
 };
 
 /** Import env.ts and return the Error it threw, or undefined if it loaded. */

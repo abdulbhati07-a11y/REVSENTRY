@@ -14,11 +14,18 @@ create table if not exists users (
   store_name            text not null,
   created_at            timestamptz not null default now(),
   stripe_customer_id    text unique,
+  paddle_customer_id    text unique,
   plan                  text,                     -- STARTER | GROWTH | SCALE
   subscription_status   text not null default 'none',
   alert_email           text,
   alert_phone           text
 );
+
+-- A database created before Paddle billing already has the users table, and
+-- `create table if not exists` is a no-op on a table that exists — so the column
+-- above would never appear. This adds it in place; `if not exists` makes re-running
+-- schema.sql safe, which matters because that is how the file is meant to be applied.
+alter table users add column if not exists paddle_customer_id text unique;
 
 create table if not exists stores (
   id                    text primary key,

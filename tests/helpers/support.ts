@@ -39,6 +39,26 @@ export const TEST_SUPABASE_ENV = {
   SUPABASE_SERVICE_ROLE_KEY: TEST_SUPABASE_SERVICE_ROLE_KEY,
 } as const;
 
+/**
+ * The Paddle values production requires to build (lib/server/env.ts). Same role
+ * as TEST_SUPABASE_ENV above: any scenario that boots with NODE_ENV=production
+ * must supply these or assertPaddleBilling fires before the test's actual
+ * subject is reached.
+ *
+ * 'sandbox' is the deliberate choice — a test environment that named 'live'
+ * would be describing an account this suite must never touch. Nothing ever sends
+ * these to Paddle.
+ */
+export const TEST_PADDLE_ENV = {
+  PADDLE_ENVIRONMENT: 'sandbox',
+  PADDLE_CLIENT_TOKEN: `test_only_client_token_${'c'.repeat(27)}`,
+  PADDLE_WEBHOOK_SECRET: `test_only_ntfset_secret_${'d'.repeat(27)}`,
+  PADDLE_PRICE_STARTER: 'pri_test_only_starter_month',
+  PADDLE_PRICE_STARTER_ANNUAL: 'pri_test_only_starter_year',
+  PADDLE_PRICE_GROWTH: 'pri_test_only_growth_month',
+  PADDLE_PRICE_GROWTH_ANNUAL: 'pri_test_only_growth_year',
+} as const;
+
 /** Every variable the server layer reads, so each scenario starts from zero. */
 const ENV_KEYS = [
   'APP_URL',
@@ -54,6 +74,16 @@ const ENV_KEYS = [
   'STRIPE_PRICE_STARTER',
   'STRIPE_PRICE_GROWTH',
   'STRIPE_PRICE_SCALE',
+  'PADDLE_ENVIRONMENT',
+  'PADDLE_CLIENT_TOKEN',
+  'PADDLE_API_KEY',
+  'PADDLE_WEBHOOK_SECRET',
+  'PADDLE_PRICE_STARTER',
+  'PADDLE_PRICE_STARTER_ANNUAL',
+  'PADDLE_PRICE_GROWTH',
+  'PADDLE_PRICE_GROWTH_ANNUAL',
+  'PADDLE_PRICE_SCALE',
+  'PADDLE_PRICE_SCALE_ANNUAL',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_MODEL',
   'SLACK_WEBHOOK_URL',

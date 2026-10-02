@@ -9,6 +9,7 @@ import { findUserById, getMetrics, insertAlert, newId, recentAlertExists } from 
 import { detectDrops } from './detection';
 import { analyzeCause } from './ai';
 import { dispatchAlert } from './alerts';
+import { entitledPlan } from './entitlements';
 import { ingestOrders } from './shopify';
 import type { Alert, Store } from './types';
 
@@ -57,7 +58,10 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
       channelsSent: [],
     };
 
-    alert.channelsSent = await dispatchAlert(alert, user?.plan, {
+    // Gated on the *entitled* plan, not the stored one. `user.plan` records
+    // what was bought and survives cancellation, so passing it straight through
+    // would keep sending Slack and SMS for an account that stopped paying.
+    alert.channelsSent = await dispatchAlert(alert, entitledPlan(user), {
       email: user?.alertEmail ?? user?.email,
       phone: user?.alertPhone,
     });

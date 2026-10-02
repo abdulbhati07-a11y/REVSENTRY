@@ -16,7 +16,15 @@ export interface User {
   passwordHash: string;
   storeName: string;
   createdAt: string;
+  /** Legacy Stripe billing identity. Kept so historical rows still map. */
   stripeCustomerId?: string;
+  /**
+   * Paddle customer id (`ctm_…`). Deliberately separate from the Stripe column
+   * above: the two ids are issued by different companies and are never
+   * interchangeable, so sharing one column would silently overwrite a real
+   * identifier and make every historical lookup a guess.
+   */
+  paddleCustomerId?: string;
   plan?: PlanId;
   subscriptionStatus: SubscriptionStatus;
   /** Optional per-user alert routing. */

@@ -92,6 +92,7 @@ function toUser(r: Row): User {
     storeName: String(r.store_name),
     createdAt: new Date(String(r.created_at)).toISOString(),
     stripeCustomerId: str(r.stripe_customer_id),
+    paddleCustomerId: str(r.paddle_customer_id),
     plan: str(r.plan) as User['plan'],
     subscriptionStatus: (str(r.subscription_status) ?? 'none') as User['subscriptionStatus'],
     alertEmail: str(r.alert_email),
@@ -107,6 +108,7 @@ function userRow(u: Partial<User>): Row {
   if (u.storeName !== undefined) r.store_name = u.storeName;
   if (u.createdAt !== undefined) r.created_at = u.createdAt;
   if (u.stripeCustomerId !== undefined) r.stripe_customer_id = u.stripeCustomerId || null;
+  if (u.paddleCustomerId !== undefined) r.paddle_customer_id = u.paddleCustomerId || null;
   if (u.plan !== undefined) r.plan = u.plan ?? null;
   if (u.subscriptionStatus !== undefined) r.subscription_status = u.subscriptionStatus;
   if (u.alertEmail !== undefined) r.alert_email = u.alertEmail || null;
@@ -191,6 +193,18 @@ export async function findUserByStripeCustomer(customerId: string): Promise<User
     return row ? toUser(row) : undefined;
   }
   return load().users.find((u) => u.stripeCustomerId === customerId);
+}
+
+/**
+ * The Paddle-side twin of the lookup above, used by the webhook handler when an
+ * event carries no custom data to identify the account directly.
+ */
+export async function findUserByPaddleCustomer(customerId: string): Promise<User | undefined> {
+  if (remote()) {
+    const row = await pgSelectOne<Row>('users', { paddle_customer_id: `eq.${customerId}` });
+    return row ? toUser(row) : undefined;
+  }
+  return load().users.find((u) => u.paddleCustomerId === customerId);
 }
 
 export async function insertUser(user: User): Promise<User> {

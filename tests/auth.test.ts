@@ -13,6 +13,7 @@ import { createHmac } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   DEV_PLACEHOLDER_SECRET,
+  TEST_PADDLE_ENV,
   TEST_SESSION_SECRET,
   TEST_SUPABASE_ENV,
   cleanupTempDirs,
@@ -208,12 +209,14 @@ describe('env — SESSION_SECRET guard', () => {
   });
 
   it('loads in production with a real secret', async () => {
-    // Supabase config is supplied too: production now also refuses to start
-    // without durable persistence, so a lone session secret is not enough.
+    // Supabase and Paddle config are supplied too: production also refuses to
+    // start without durable persistence or a configured billing account, so a
+    // lone session secret is not enough.
     resetEnv({
       NODE_ENV: 'production',
       SESSION_SECRET: TEST_SESSION_SECRET,
       ...TEST_SUPABASE_ENV,
+      ...TEST_PADDLE_ENV,
     });
     const { env } = await import('@/lib/server/env');
     expect(env.sessionSecret).toBe(TEST_SESSION_SECRET);

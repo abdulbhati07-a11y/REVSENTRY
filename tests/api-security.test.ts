@@ -21,6 +21,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@/lib/server/types';
 import {
+  TEST_PADDLE_ENV,
   TEST_SESSION_SECRET,
   TEST_SUPABASE_ENV,
   cleanupTempDirs,
@@ -84,6 +85,7 @@ describe('POST /api/detect — cron authentication', () => {
       NODE_ENV: 'production',
       SESSION_SECRET: TEST_SESSION_SECRET,
       ...TEST_SUPABASE_ENV,
+      ...TEST_PADDLE_ENV,
       CRON_SECRET: undefined,
     });
     const { POST } = await import('@/app/api/detect/route');
@@ -98,6 +100,7 @@ describe('POST /api/detect — cron authentication', () => {
       NODE_ENV: 'production',
       SESSION_SECRET: TEST_SESSION_SECRET,
       ...TEST_SUPABASE_ENV,
+      ...TEST_PADDLE_ENV,
       CRON_SECRET: undefined,
     });
     const { POST } = await import('@/app/api/detect/route');
@@ -171,6 +174,7 @@ describe('GET /api/detect — Vercel Cron verb', () => {
       NODE_ENV: 'production',
       SESSION_SECRET: TEST_SESSION_SECRET,
       ...TEST_SUPABASE_ENV,
+      ...TEST_PADDLE_ENV,
       CRON_SECRET: undefined,
     });
     const { GET } = await import('@/app/api/detect/route');
@@ -202,6 +206,7 @@ describe('GET /api/detect — Vercel Cron verb', () => {
       NODE_ENV: 'production',
       SESSION_SECRET: TEST_SESSION_SECRET,
       ...TEST_SUPABASE_ENV,
+      ...TEST_PADDLE_ENV,
       CRON_SECRET: 'test-only-cron-secret',
     });
     const { GET } = await import('@/app/api/detect/route');

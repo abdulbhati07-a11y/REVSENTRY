@@ -50,6 +50,38 @@ export const env = {
     } as Record<string, string | undefined>,
   },
 
+  paddle: {
+    // Which Paddle account this deployment is allowed to talk to. Deliberately
+    // NOT defaulted: a default of `sandbox` would silently take no money in
+    // production, and a default of `live` would silently take real money in
+    // development. Both are worse than refusing to build, so the value is read
+    // verbatim and validated in assertPaddleBilling below.
+    environment: get('PADDLE_ENVIRONMENT'),
+    // Public by design. Paddle.js runs in the browser holding this token; it is
+    // a client-side identifier, NOT the API key, and the two are never
+    // interchangeable. The API key stays server-side only.
+    clientToken: get('PADDLE_CLIENT_TOKEN'),
+    apiKey: get('PADDLE_API_KEY'),
+    webhookSecret: get('PADDLE_WEBHOOK_SECRET'),
+    prices: {
+      STARTER: {
+        month: get('PADDLE_PRICE_STARTER'),
+        year: get('PADDLE_PRICE_STARTER_ANNUAL'),
+      },
+      GROWTH: {
+        month: get('PADDLE_PRICE_GROWTH'),
+        year: get('PADDLE_PRICE_GROWTH_ANNUAL'),
+      },
+      // SCALE is sold by demo, not self-serve, so its IDs are optional — see
+      // SELF_SERVE_PLANS in lib/paddle.ts. Present here so wiring it up later is
+      // an env change rather than a code change.
+      SCALE: {
+        month: get('PADDLE_PRICE_SCALE'),
+        year: get('PADDLE_PRICE_SCALE_ANNUAL'),
+      },
+    } as Record<string, { month: string | undefined; year: string | undefined }>,
+  },
+
   anthropic: {
     apiKey: get('ANTHROPIC_API_KEY'),
     model: get('ANTHROPIC_MODEL') ?? 'claude-sonnet-4-5',
@@ -74,6 +106,13 @@ export const configured = {
   supabase: Boolean(env.supabase.url && env.supabase.serviceRoleKey),
   shopify: Boolean(env.shopify.apiKey && env.shopify.apiSecret),
   stripe: Boolean(env.stripe.secretKey),
+  // Both halves matter: the environment decides which account, the token is what
+  // actually opens checkout. One without the other is not a working setup.
+  paddle: Boolean(env.paddle.environment && env.paddle.clientToken),
+  // The webhook destination has its own secret (`pdl_ntfset_…`), which is
+  // neither the client token nor the API key. The webhook route needs this one
+  // and nothing else, so it is checked separately.
+  paddleWebhook: Boolean(env.paddle.webhookSecret),
   anthropic: Boolean(env.anthropic.apiKey),
   slack: Boolean(env.alerts.slackWebhook),
   email: Boolean(env.alerts.resendApiKey),
@@ -170,3 +209,75 @@ function assertProductionPersistence(): void {
 }
 
 assertProductionPersistence();
+
+/**
+ * Billing guardrail.
+ *
+ * Paddle is the only way this product takes money, and every one of its settings
+ * fails quietly when wrong. A missing client token means the Subscribe buttons
+ * do nothing. A missing webhook secret means customers are charged and granted
+ * nothing. An `environment` that silently defaults to sandbox means a live
+ * customer is shown a test checkout that cannot charge them. One that defaults
+ * to live means a developer clicking through a test buys a real subscription.
+ *
+ * None of those announce themselves — they surface as "checkout is broken" or,
+ * worse, as a charge nobody expected. So this follows SESSION_SECRET and
+ * SUPABASE: production refuses to build.
+ *
+ * The environment value is matched exactly rather than coerced. 'Sandbox',
+ * 'test', 'staging' and 'production' are all rejected, because guessing which
+ * account a string means is precisely the failure this exists to prevent.
+ *
+ * Only the self-serve plans are required. SCALE is sold by demo (see
+ * SELF_SERVE_PLANS in lib/paddle.ts), so demanding its price IDs would block a
+ * deployment over variables nothing reads.
+ *
+ * Development and test are untouched: NODE_ENV is not 'production' there, and
+ * `next build` evaluates this at module init, which is the earliest point a
+ * misconfigured host can be caught.
+ */
+function assertPaddleBilling(): void {
+  if (process.env.NODE_ENV !== 'production') return;
+
+  const problems: string[] = [];
+
+  const environment = env.paddle.environment;
+  if (environment !== 'sandbox' && environment !== 'live') {
+    problems.push(
+      environment
+        ? `PADDLE_ENVIRONMENT is "${environment}" and must be exactly "sandbox" or "live"`
+        : 'PADDLE_ENVIRONMENT is unset (it must be exactly "sandbox" or "live")',
+    );
+  }
+  if (!env.paddle.clientToken) {
+    problems.push('PADDLE_CLIENT_TOKEN is unset');
+  }
+  // Without this the webhook route answers 501 and Paddle retries until its
+  // budget runs out, so subscriptions would be paid for and never granted —
+  // money taken, nothing delivered, and no error anywhere. That is the worst
+  // silent failure in the system, which is precisely what this guard is for.
+  if (!env.paddle.webhookSecret) {
+    problems.push('PADDLE_WEBHOOK_SECRET is unset');
+  }
+  for (const plan of ['STARTER', 'GROWTH']) {
+    const ids = env.paddle.prices[plan];
+    if (!ids.month || !ids.year) {
+      problems.push(`${plan} price IDs (PADDLE_PRICE_${plan} / PADDLE_PRICE_${plan}_ANNUAL)`);
+    }
+  }
+
+  if (problems.length === 0) return;
+
+  throw new Error(
+    '[REVSENTRY] Refusing to start: Paddle billing is not configured — ' +
+      problems.join('; ') +
+      '. Paddle is how this product is paid, and every misconfiguration here ' +
+      'fails silently: a missing token leaves the Subscribe buttons inert, and ' +
+      'a wrong environment shows customers a test checkout (or charges a ' +
+      'developer for real). Run `node scripts/paddle-setup.mjs` against the ' +
+      "sandbox to create the catalog, then set these in your host's " +
+      'environment for both build and runtime. See DEPLOYMENT.md §4.',
+  );
+}
+
+assertPaddleBilling();
