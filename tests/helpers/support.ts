@@ -158,6 +158,11 @@ export interface FetchCall {
 export interface MockResponse {
   status?: number;
   body?: unknown;
+  /**
+   * Response headers, keyed case-insensitively — used by the Shopify pagination
+   * tests to supply the `Link` header that carries the next `page_info` cursor.
+   */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -175,6 +180,9 @@ export function mockFetch(handler: (url: string, init: RequestInit) => MockRespo
     return {
       ok: status >= 200 && status < 300,
       status,
+      headers: {
+        get: (name: string) => result.headers?.[name.toLowerCase()] ?? null,
+      },
       json: async () => result.body ?? [],
       text: async () => (typeof result.body === 'string' ? result.body : JSON.stringify(result.body ?? '')),
     } as unknown as Response;

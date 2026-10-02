@@ -70,13 +70,50 @@ export async function exchangeToken(shop: string, code: string): Promise<string>
   return json.access_token;
 }
 
-async function adminRest<T>(store: Store, path: string): Promise<T> {
+/**
+ * One Admin API GET. Returns the parsed body *and* the raw `Link` header so a
+ * paging caller (see `ingestOrders`) can follow the `next` cursor. Throws on any
+ * non-2xx exactly as before — the header is purely additive.
+ */
+async function adminRest<T>(
+  store: Store,
+  path: string,
+): Promise<{ data: T; link: string | null }> {
   const res = await fetch(
     `https://${store.shopDomain}/admin/api/${env.shopify.apiVersion}/${path}`,
     { headers: { 'X-Shopify-Access-Token': store.accessToken!, 'Content-Type': 'application/json' } },
   );
   if (!res.ok) throw new Error(`Shopify Admin API ${path} → ${res.status}`);
-  return (await res.json()) as T;
+  return { data: (await res.json()) as T, link: res.headers?.get('link') ?? null };
+}
+
+/**
+ * Pull the `page_info` cursor of the `rel="next"` link out of a Shopify `Link`
+ * header, or null when there is no next page (or the header is malformed).
+ *
+ * Shopify's header looks like:
+ *   <https://shop/admin/api/2026-07/orders.json?limit=250&page_info=abc>; rel="next", <…>; rel="previous"
+ * Some responses instead carry `rel=next` as a query parameter inside the URL,
+ * so both spellings are accepted. A segment that yields no page_info is skipped
+ * rather than guessed at — that, plus the repeat guard in `ingestOrders`, is what
+ * keeps malformed metadata from turning into an endless paging loop.
+ */
+export function nextPageInfo(linkHeader: string | null): string | null {
+  if (!linkHeader) return null;
+  for (const segment of linkHeader.split(',')) {
+    const urlMatch = segment.match(/<([^>]*)>/);
+    if (!urlMatch) continue;
+    const rawUrl = urlMatch[1];
+    const afterUrl = segment.slice(urlMatch.index! + urlMatch[0].length);
+    const rel =
+      rawUrl.match(/[?&]rel=([^&>]+)/)?.[1] ??
+      afterUrl.match(/rel\s*=\s*"?([^";]+)"?/)?.[1] ??
+      '';
+    if (rel.trim() !== 'next') continue;
+    const info = rawUrl.match(/[?&]page_info=([^&>]+)/)?.[1];
+    if (info) return decodeURIComponent(info);
+  }
+  return null;
 }
 
 /** Topics REVSENTRY subscribes to. Order/refund events drive live ingestion. */
@@ -130,12 +167,21 @@ interface ShopifyOrder {
  * Pull recent orders and aggregate them into daily MetricPoints, then persist.
  * Returns the number of days ingested.
  */
+/**
+ * Pull recent orders and aggregate them into daily MetricPoints, then persist.
+ * Returns the number of days ingested.
+ *
+ * Paging: Shopify caps a REST list at 250 records and hands back a `Link`
+ * header carrying an opaque `page_info` cursor. We follow it until it stops
+ * offering a `next`, so a store with more than 250 orders in the window is fully
+ * ingested rather than silently truncated. The first request applies the window
+ * filter; later ones carry only `limit` + `page_info`, because the cursor already
+ * encodes the original filters (Shopify rejects combining page_info with
+ * created_at_min). Every order lands in the same `byDay` map, so a day split
+ * across two pages still merges into one MetricPoint — never a duplicate row.
+ */
 export async function ingestOrders(store: Store, days = 45): Promise<number> {
   const since = new Date(Date.now() - days * 86400_000).toISOString();
-  const data = await adminRest<{ orders: ShopifyOrder[] }>(
-    store,
-    `orders.json?status=any&limit=250&created_at_min=${encodeURIComponent(since)}`,
-  );
 
   const byDay = new Map<string, MetricPoint>();
   const bump = (date: string): MetricPoint => {
@@ -147,17 +193,32 @@ export async function ingestOrders(store: Store, days = 45): Promise<number> {
     return p;
   };
 
-  for (const o of data.orders) {
-    const day = o.created_at.slice(0, 10);
-    const p = bump(day);
-    p.orders += 1;
-    p.revenue += parseFloat(o.total_price) || 0;
-    for (const r of o.refunds ?? []) {
-      const rday = (r.created_at ?? o.created_at).slice(0, 10);
-      const rp = bump(rday);
-      rp.refunds += 1;
-      for (const t of r.transactions ?? []) rp.refundAmount += parseFloat(t.amount) || 0;
+  let path: string | null =
+    `orders.json?status=any&limit=250&created_at_min=${encodeURIComponent(since)}`;
+  const seenCursors = new Set<string>();
+
+  while (path) {
+    const { data, link } = await adminRest<{ orders: ShopifyOrder[] }>(store, path);
+
+    for (const o of data.orders ?? []) {
+      const day = o.created_at.slice(0, 10);
+      const p = bump(day);
+      p.orders += 1;
+      p.revenue += parseFloat(o.total_price) || 0;
+      for (const r of o.refunds ?? []) {
+        const rday = (r.created_at ?? o.created_at).slice(0, 10);
+        const rp = bump(rday);
+        rp.refunds += 1;
+        for (const t of r.transactions ?? []) rp.refundAmount += parseFloat(t.amount) || 0;
+      }
     }
+
+    const cursor = nextPageInfo(link);
+    // End of list, or a cursor we have already followed — a repeated cursor means
+    // stop rather than loop, so echoing metadata cannot spin forever.
+    if (!cursor || seenCursors.has(cursor)) break;
+    seenCursors.add(cursor);
+    path = `orders.json?limit=250&page_info=${encodeURIComponent(cursor)}`;
   }
 
   const points = [...byDay.values()];
