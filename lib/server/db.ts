@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configured } from './env';
-import { pgInsert, pgSelect, pgSelectOne, pgUpdate, pgUpsert } from './supabase';
+import { pgInsert, pgRpc, pgSelect, pgSelectOne, pgUpdate, pgUpsert } from './supabase';
 import type { Alert, MetricPoint, Store, User } from './types';
 
 /* ============================ file backend ============================ */
@@ -28,12 +28,14 @@ interface Schema {
   /** metrics keyed by storeId → date-sorted points */
   metrics: Record<string, MetricPoint[]>;
   alerts: Alert[];
+  /** fixed-window rate-limit counters, keyed by bucket + window start */
+  rateLimits: { bucket: string; windowStart: string; count: number }[];
 }
 
 const DATA_DIR = process.env.REVSENTRY_DATA_DIR ?? join(process.cwd(), '.data');
 const DATA_FILE = join(DATA_DIR, 'revsentry.json');
 
-const empty: Schema = { users: [], stores: [], metrics: {}, alerts: [] };
+const empty: Schema = { users: [], stores: [], metrics: {}, alerts: [], rateLimits: [] };
 
 let cache: Schema | null = null;
 
@@ -399,4 +401,37 @@ export async function recentAlertExists(
   return load().alerts.some(
     (a) => a.storeId === storeId && a.metric === metric && Date.parse(a.createdAt) >= sinceMs,
   );
+}
+
+/* ============================= rate limits ============================= */
+
+/**
+ * Increment the fixed-window counter for `bucket` and return the new count.
+ *
+ * Remote (production) path: one atomic Postgres statement via the
+ * `bump_rate_limit` RPC (schema.sql) — the read-modify-write runs inside the
+ * database, so concurrent requests spread across function instances cannot both
+ * observe a below-limit count and slip through.
+ *
+ * File path (dev/CI): the counter is persisted in the JSON store, which is the
+ * same single-instance store every other dev operation already uses. This is
+ * deliberately *not* a process-local Map — but note the file backend is dev/CI
+ * only (env.ts refuses it in production), so it is never the production limiter.
+ */
+export async function bumpRateLimit(bucket: string, windowStart: Date): Promise<number> {
+  const iso = windowStart.toISOString();
+  if (remote()) {
+    const count = await pgRpc<number>('bump_rate_limit', { p_key: bucket, p_window_start: iso });
+    return num(count);
+  }
+  const db = load();
+  const existing = db.rateLimits.find((r) => r.bucket === bucket && r.windowStart === iso);
+  if (existing) {
+    existing.count += 1;
+    persist();
+    return existing.count;
+  }
+  db.rateLimits.push({ bucket, windowStart: iso, count: 1 });
+  persist();
+  return 1;
 }

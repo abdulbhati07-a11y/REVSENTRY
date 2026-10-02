@@ -7,6 +7,7 @@ import {
   verifyPassword,
 } from '@/lib/server/auth';
 import { findUserByEmail } from '@/lib/server/db';
+import { LOGIN_RULE, clientIp, enforceRateLimit, loginBucket } from '@/lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,12 @@ export async function POST(req: Request) {
 
   const email = (body.email ?? '').trim().toLowerCase();
   const password = body.password ?? '';
+
+  // Count the attempt before any user lookup, so an over-limit response is the
+  // same whether or not the account exists — the limiter can never be read as an
+  // account oracle. Keyed on client IP + normalized email; never the password.
+  const limited = await enforceRateLimit(loginBucket(clientIp(req), email), LOGIN_RULE);
+  if (limited) return limited;
 
   const user = await findUserByEmail(email);
   if (!user || !verifyPassword(password, user.passwordHash)) {

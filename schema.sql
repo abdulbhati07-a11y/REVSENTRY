@@ -62,3 +62,37 @@ create table if not exists alerts (
 
 create index if not exists alerts_store_created_idx on alerts(store_id, created_at desc);
 create index if not exists alerts_dedup_idx on alerts(store_id, metric, created_at desc);
+
+-- Fixed-window rate limiting for the public auth endpoints. One row per
+-- (bucket, window); a bucket is a non-secret identifier such as
+-- 'login:<ip>:<email>' or 'signup:<ip>'. Passwords and other credentials are
+-- never stored here. The service_role key bypasses RLS like the other tables.
+--
+-- `window_start` rows accumulate over time; they can be swept by the existing
+-- daily cron (DELETE FROM rate_limits WHERE window_start < now() - interval '1 day').
+create table if not exists rate_limits (
+  bucket        text not null,
+  window_start  timestamptz not null,
+  count         integer not null default 0,
+  primary key (bucket, window_start)
+);
+
+create index if not exists rate_limits_window_idx on rate_limits(window_start);
+
+-- Atomic fixed-window bump: increments the counter and returns the new value in
+-- a single statement. This is what makes the limiter correct across serverless
+-- instances — two concurrent requests cannot both read a below-limit count and
+-- both proceed, because the read-modify-write happens inside Postgres. Callers
+-- must go through this function rather than read-then-write.
+create or replace function bump_rate_limit(
+  p_key          text,
+  p_window_start timestamptz
+) returns integer
+language sql
+as $$
+  insert into rate_limits (bucket, window_start, count)
+  values (p_key, p_window_start, 1)
+  on conflict (bucket, window_start)
+    do update set count = rate_limits.count + 1
+  returning count;
+$$;

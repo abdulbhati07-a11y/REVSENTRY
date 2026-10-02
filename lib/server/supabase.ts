@@ -7,9 +7,9 @@
  * server-side routes retain full access. This module must never be imported
  * from a client component.
  *
- * Only the four verbs the repository needs are implemented (select / insert /
- * update / upsert). Filters are passed through as PostgREST query params, e.g.
- * `{ id: 'eq.abc', created_at: 'gte.2026-01-01' }`.
+ * Only the verbs the repository needs are implemented (select / insert / update
+ * / upsert, plus a Postgres-function call). Filters are passed through as
+ * PostgREST query params, e.g. `{ id: 'eq.abc', created_at: 'gte.2026-01-01' }`.
  */
 
 import { env } from './env';
@@ -129,4 +129,20 @@ export async function pgUpsert<T>(
   });
   if (!res.ok) return fail(res, `upsert ${table}`);
   return (await res.json()) as T[];
+}
+
+/**
+ * Call a Postgres function through PostgREST (POST /rest/v1/rpc/<fn>) and return
+ * its result. Used for `bump_rate_limit`, whose increment-and-return must happen
+ * atomically inside the database rather than as a client-side read-then-write.
+ */
+export async function pgRpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`${base()}/rpc/${fn}`, {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify(args),
+    cache: 'no-store',
+  });
+  if (!res.ok) return fail(res, `rpc ${fn}`);
+  return (await res.json()) as T;
 }
