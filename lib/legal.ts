@@ -27,9 +27,8 @@ export const LEGAL = {
   /**
    * Required by Paddle's seller requirements and by most consumer-law regimes,
    * and the one field here that cannot be derived from the codebase.
-   * Set this before submitting the site for Paddle's live review.
    */
-  operatorAddress: '[POSTAL ADDRESS — REQUIRED BEFORE PADDLE LIVE REVIEW]',
+  operatorAddress: 'Johar Town, Lahore, Pakistan',
 
   /** Governing law for the Terms. */
   jurisdiction: 'Pakistan',
