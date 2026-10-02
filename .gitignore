@@ -31,6 +31,9 @@ dev.log
 # local data store (contains user records + Shopify access tokens — never commit)
 /.data/
 
+# Claude Code local tooling (personal settings + scratch files, not project code)
+.claude/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
