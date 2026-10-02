@@ -28,7 +28,7 @@ export const LEGAL = {
    * Required by Paddle's seller requirements and by most consumer-law regimes,
    * and the one field here that cannot be derived from the codebase.
    */
-  operatorAddress: 'Johar Town, Lahore, Pakistan',
+  operatorAddress: 'Officer Colony Street No. 1, Sheikhupura 39350, Pakistan',
 
   /** Governing law for the Terms. */
   jurisdiction: 'Pakistan',
