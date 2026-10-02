@@ -29,8 +29,8 @@ export const NAV_LINKS = [
  */
 export const SOCIAL_LINKS = [
   { label: 'GITHUB', href: 'https://github.com/abdulbhati07-a11y/REVSENTRY' },
-  { label: 'CONTACT', href: 'mailto:hello@revsentry.app' },
-  { label: 'SUPPORT', href: 'mailto:support@revsentry.app' },
+  { label: 'CONTACT', href: 'mailto:support@revsentry.org' },
+  { label: 'SUPPORT', href: 'mailto:support@revsentry.org' },
 ] as const;
 
 /** Founder / company details surfaced on /about. */
