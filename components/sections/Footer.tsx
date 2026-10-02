@@ -5,8 +5,9 @@ import { SmartLink } from '@/components/ui/SmartLink';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { useReveal } from '@/hooks/useReveal';
 
-/** The legal documents. Kept local so the footer does not pull the whole LEGAL
- *  object into the client bundle for three links. */
+/** The legal documents. Feeds both the NAVIGATE list and the disclosure band
+ *  below the grid, so the labels and targets cannot drift apart. Kept local so
+ *  the footer does not pull the whole LEGAL object into the client bundle. */
 const LEGAL_LINKS = [
   { label: 'TERMS', href: '/terms' },
   { label: 'PRIVACY', href: '/privacy' },
@@ -42,6 +43,22 @@ export function Footer({ reveal = false }: { reveal?: boolean }) {
           <ul className="mt-4 flex flex-col gap-2">
             {NAV_LINKS.map((l) => (
               <li key={l.label}>
+                <SmartLink
+                  href={l.href}
+                  className="text-sm text-bone-soft transition-colors hover:text-bone"
+                  data-cursor="expand"
+                >
+                  {l.label}
+                </SmartLink>
+              </li>
+            ))}
+
+            {/* Appended to the same list rather than given a column of its own:
+                the grid is 4 columns, and a fifth would reflow the three
+                beside it. Same SmartLink and same classes as the links above,
+                so they read as one navigation list. */}
+            {LEGAL_LINKS.map((l) => (
+              <li key={l.href}>
                 <SmartLink
                   href={l.href}
                   className="text-sm text-bone-soft transition-colors hover:text-bone"
