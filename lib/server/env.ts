@@ -19,7 +19,10 @@ function get(name: string): string | undefined {
 }
 
 export const env = {
-  appUrl: get('APP_URL') ?? 'http://localhost:3000',
+  // Trailing slashes are stripped: this value is concatenated with paths
+  // (`${appUrl}/api/shopify/callback`), so a stored `https://host/` would yield a
+  // double slash and fail Shopify's exact-match redirect check.
+  appUrl: (get('APP_URL') ?? 'http://localhost:3000').replace(/\/+$/, ''),
   // Used to sign session cookies. MUST be set to a long random string in prod.
   sessionSecret: get('SESSION_SECRET') ?? INSECURE_DEFAULT,
 
