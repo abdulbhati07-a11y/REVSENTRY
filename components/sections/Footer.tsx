@@ -5,6 +5,14 @@ import { SmartLink } from '@/components/ui/SmartLink';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { useReveal } from '@/hooks/useReveal';
 
+/** The legal documents. Kept local so the footer does not pull the whole LEGAL
+ *  object into the client bundle for three links. */
+const LEGAL_LINKS = [
+  { label: 'TERMS', href: '/terms' },
+  { label: 'PRIVACY', href: '/privacy' },
+  { label: 'REFUNDS', href: '/refunds' },
+] as const;
+
 /**
  * Minimal, elegant footer.
  *
@@ -72,6 +80,31 @@ export function Footer({ reveal = false }: { reveal?: boolean }) {
           <p className="mt-4 text-sm text-bone-mute">
             © {BRAND.year} {BRAND.name}.<br />
             All systems nominal.
+          </p>
+        </div>
+      </div>
+
+      {/* Legal row. Appended as its own full-width band rather than a fifth
+          column: the grid above is 4 columns and widening it would reflow the
+          existing links, which is a change nothing here asks for. */}
+      <div className="border-t border-bone/[0.06]">
+        <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            {LEGAL_LINKS.map((l) => (
+              <li key={l.href}>
+                <SmartLink
+                  href={l.href}
+                  className="tech-label text-bone-mute transition-colors hover:text-bone-soft"
+                  data-cursor="expand"
+                >
+                  {l.label}
+                </SmartLink>
+              </li>
+            ))}
+          </ul>
+
+          <p className="text-xs leading-relaxed text-bone-mute">
+            Payments processed by Paddle.com, our merchant of record.
           </p>
         </div>
       </div>

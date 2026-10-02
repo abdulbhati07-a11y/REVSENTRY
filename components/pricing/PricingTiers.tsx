@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { PageShell, PageHeading } from '@/components/ui/PageShell';
 import { GlassPanel } from '@/components/ui/GlassPanel';
@@ -371,6 +372,28 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
                 be a statement we cannot back up. */}
             {country && ' Prices shown in your local currency.'}
             {previewFailed && ' Live pricing is unavailable right now — reload to try again.'}
+          </p>
+
+          {/* Appended, not folded into the line above: the merchant-of-record
+              disclosure and the two policy links are what a card network and
+              Paddle both expect to find next to a price, and the sentence above
+              is customer-facing copy that already reads correctly as it is. */}
+          <p className="mt-3 text-center text-xs text-bone-mute">
+            Payments are processed by Paddle, our merchant of record. See our{' '}
+            <Link
+              href="/refunds"
+              className="underline decoration-bone/20 underline-offset-4 transition-colors hover:text-ember-bright"
+            >
+              Refund Policy
+            </Link>{' '}
+            and{' '}
+            <Link
+              href="/terms"
+              className="underline decoration-bone/20 underline-offset-4 transition-colors hover:text-ember-bright"
+            >
+              Terms of Service
+            </Link>
+            .
           </p>
         </Reveal>
       </section>
