@@ -173,11 +173,12 @@ export default function TermsPage() {
         </p>
         <LegalSub>How to cancel</LegalSub>
         <p>
-          There is no self-serve billing portal in the app today. To cancel, email us at{' '}
-          {LEGAL.contactEmail} from your account address and we will cancel the subscription in Paddle.
-          You can also contact Paddle directly as the merchant of record. We action cancellation
-          requests promptly, and in any event before your next renewal date if you write to us at
-          least three business days beforehand.
+          Use <strong className="text-bone">Manage billing</strong> in your account settings. That
+          opens the customer portal run by Paddle, our merchant of record, where you can cancel,
+          change your payment method and download your invoices. You can also email us at{' '}
+          {LEGAL.contactEmail} from your account address and we will cancel the subscription in
+          Paddle for you. We action cancellation requests promptly, and in any event before your
+          next renewal date if you write to us at least three business days beforehand.
         </p>
       </LegalSection>
 

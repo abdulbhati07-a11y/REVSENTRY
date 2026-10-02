@@ -14,12 +14,29 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 async function serialize(user: User) {
   const store = (await findStoresByUser(user.id))[0];
+  /**
+   * Which billing system holds this account's subscription. The two customer
+   * ids are issued by different companies and only one of them can open a
+   * management page, so the client needs the provider itself rather than a bare
+   * yes/no — otherwise it has to guess the endpoint from the answer.
+   *
+   * Paddle is checked first because it is the system this product bills
+   * through; an account carrying both ids is a Paddle customer with a
+   * historical Stripe row, not the other way round.
+   */
+  const billingProvider: 'paddle' | 'stripe' | null = user.paddleCustomerId
+    ? 'paddle'
+    : user.stripeCustomerId
+      ? 'stripe'
+      : null;
+
   return {
     email: user.email,
     storeName: user.storeName,
     plan: user.plan ?? null,
     subscriptionStatus: user.subscriptionStatus,
-    hasBilling: Boolean(user.stripeCustomerId),
+    billingProvider,
+    hasBilling: billingProvider !== null,
     alertEmail: user.alertEmail ?? '',
     alertPhone: user.alertPhone ?? '',
     store: store

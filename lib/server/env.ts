@@ -113,6 +113,14 @@ export const configured = {
   // neither the client token nor the API key. The webhook route needs this one
   // and nothing else, so it is checked separately.
   paddleWebhook: Boolean(env.paddle.webhookSecret),
+  // Server-side Paddle calls — currently only minting a customer portal link so
+  // a subscriber can manage their own plan. Separate from `paddle` above, which
+  // is the browser-facing checkout setup, and deliberately NOT part of the
+  // production guardrail: without it the Manage billing button returns a 501 and
+  // says so, and Paddle's own receipt emails still carry a portal link, so this
+  // degrades loudly rather than silently. A missing webhook secret grants
+  // nothing to a paying customer; a missing API key only removes a convenience.
+  paddleApi: Boolean(env.paddle.apiKey && env.paddle.environment),
   anthropic: Boolean(env.anthropic.apiKey),
   slack: Boolean(env.alerts.slackWebhook),
   email: Boolean(env.alerts.resendApiKey),

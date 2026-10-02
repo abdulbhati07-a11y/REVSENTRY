@@ -16,6 +16,8 @@ type Account = {
   storeName: string;
   plan: string | null;
   subscriptionStatus: string;
+  /** Which billing system holds the subscription — decides which portal opens. */
+  billingProvider: 'paddle' | 'stripe' | null;
   hasBilling: boolean;
   alertEmail: string;
   alertPhone: string;
@@ -90,7 +92,17 @@ export default function AccountPage() {
   }
 
   async function manageBilling() {
-    const res = await fetch('/api/stripe/portal', { method: 'POST', credentials: 'include' });
+    // The provider comes from the server rather than being assumed: Paddle is
+    // what this product bills through now, but an account that predates the
+    // migration still has its subscription at Stripe, and only that provider's
+    // portal can show it.
+    const provider = acct?.billingProvider;
+    if (!provider) return;
+
+    const res = await fetch(`/api/${provider}/portal`, {
+      method: 'POST',
+      credentials: 'include',
+    });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.url) window.location.href = data.url;
     else setMessage(data.error ?? 'Billing portal unavailable.');

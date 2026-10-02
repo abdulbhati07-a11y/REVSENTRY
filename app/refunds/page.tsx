@@ -142,10 +142,11 @@ export default function RefundsPage() {
         </p>
         <LegalSub>How to cancel</LegalSub>
         <p>
-          There is no self-serve billing portal in the app today. Email {LEGAL.contactEmail} from your
-          account address and we will cancel the subscription in Paddle. Write to us at least three
-          business days before your renewal date so there is time to action it, and you will also find
-          cancellation options in your Paddle receipt.
+          Use <strong className="text-bone">Manage billing</strong> in your account settings, which
+          opens the customer portal run by Paddle, or email {LEGAL.contactEmail} from your account
+          address and we will cancel the subscription in Paddle for you. If you write to us, do it at
+          least three business days before your renewal date so there is time to action it. Your
+          Paddle receipt also carries cancellation options.
         </p>
       </LegalSection>
 

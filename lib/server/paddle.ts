@@ -232,3 +232,63 @@ export async function handlePaddleEvent(event: PaddleEvent): Promise<void> {
       break;
   }
 }
+
+/* ============================== Paddle API ============================= */
+
+/**
+ * Paddle runs sandbox and live as two separate accounts behind two hostnames,
+ * and a key issued by one is simply rejected by the other. The environment
+ * variable decides which — never the key's own shape, because inferring the
+ * account from the credential is exactly the guess this codebase refuses to
+ * make elsewhere (see assertPaddleBilling in ./env).
+ */
+function apiBase(): string {
+  return env.paddle.environment === 'sandbox'
+    ? 'https://sandbox-api.paddle.com'
+    : 'https://api.paddle.com';
+}
+
+async function paddleApi<T>(path: string, body: string): Promise<T> {
+  const res = await fetch(`${apiBase()}/${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.paddle.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body,
+  });
+  if (!res.ok) throw new Error(`Paddle ${path} → ${res.status}: ${await res.text()}`);
+  return (await res.json()) as T;
+}
+
+interface PortalSession {
+  data?: { urls?: { general?: { overview?: string } } };
+}
+
+/**
+ * An authenticated link into Paddle's hosted customer portal.
+ *
+ * Paddle has no billing portal *session* in Stripe's sense. The portal itself is
+ * a standing Paddle app at customer-portal.paddle.com, always on; what this
+ * creates is a short-lived token that signs one customer into it. So the URL is
+ * generated per click and returns with the customer attached — it must never be
+ * cached, stored, or embedded in an iframe, because it is a credential rather
+ * than a link.
+ *
+ * No `subscription_ids` are sent, which returns the overview page. That is
+ * deliberate: the overview lists every subscription the account holds and lets
+ * the customer choose, whereas a deep link would have to guess which one they
+ * meant.
+ */
+export async function createCustomerPortalSession(customerId: string): Promise<string> {
+  const session = await paddleApi<PortalSession>(
+    `customers/${encodeURIComponent(customerId)}/portal-sessions`,
+    // The endpoint takes no required fields, but Paddle's schema marks the body
+    // itself as required, so an empty object is sent rather than nothing.
+    '{}',
+  );
+
+  const url = session.data?.urls?.general?.overview;
+  if (!url) throw new Error('Paddle returned no customer portal URL.');
+  return url;
+}
