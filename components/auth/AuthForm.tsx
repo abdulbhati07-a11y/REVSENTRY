@@ -116,7 +116,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               data-reveal-child
               className={cn(
                 'group mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember',
-                'display text-[0.78rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]',
+                'display text-[0.78rem] tracking-wider2 text-ember-fg transition-transform duration-300 hover:scale-[1.01]',
                 loading && 'cursor-not-allowed opacity-60',
               )}
               data-cursor="expand"
@@ -144,7 +144,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 Already have an account?{' '}
                 <Link
                   href="/login"
-                  className="text-ember-bright hover:text-ember"
+                  className="text-ember-bright hover:text-ember-bright"
                   data-cursor="expand"
                 >
                   Sign in
@@ -155,7 +155,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 New to REVSENTRY?{' '}
                 <Link
                   href="/signup"
-                  className="text-ember-bright hover:text-ember"
+                  className="text-ember-bright hover:text-ember-bright"
                   data-cursor="expand"
                 >
                   Create a free account

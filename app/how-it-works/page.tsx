@@ -102,7 +102,7 @@ export default function HowItWorksPage() {
                 className="h-full origin-left bg-gradient-to-r from-ember to-ember-bright"
                 style={{ 
                   transform: 'scaleX(var(--progress, 1))',
-                  boxShadow: '0 0 12px rgba(255,106,0,0.9)'
+                  boxShadow: '0 0 12px rgba(188,38,50,0.9)'
                 }}
               />
             </div>
@@ -125,7 +125,7 @@ export default function HowItWorksPage() {
                 {/* Draws across while this step is the active one. */}
                 <span
                   className="mt-6 h-px w-0 bg-ember/70 transition-[width] duration-700 ease-cinematic group-data-[active=true]:w-full"
-                  style={{ boxShadow: '0 0 8px rgba(255,106,0,0.6)' }}
+                  style={{ boxShadow: '0 0 8px rgba(188,38,50,0.6)' }}
                   aria-hidden
                 />
               </GlassPanel>
@@ -183,7 +183,7 @@ export default function HowItWorksPage() {
               <Link
                 href="/signup"
                 data-reveal-child
-                className="display inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember px-8 text-[0.78rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]"
+                className="display inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember px-8 text-[0.78rem] tracking-wider2 text-ember-fg transition-transform duration-300 hover:scale-[1.01]"
                 data-cursor="expand"
               >
                 START FREE →

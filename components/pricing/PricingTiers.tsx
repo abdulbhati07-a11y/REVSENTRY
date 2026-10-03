@@ -247,7 +247,7 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
             className="h-full w-full"
             style={{
               background:
-                'radial-gradient(50% 50% at 50% 50%, rgba(255,106,0,0.10), transparent 70%)',
+                'radial-gradient(50% 50% at 50% 50%, rgba(188,38,50,0.10), transparent 70%)',
             }}
           />
         </Parallax>
@@ -265,7 +265,7 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
             <div
               role="group"
               aria-label="Billing cycle"
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1"
+              className="inline-flex items-center gap-1 rounded-full border border-bone/10 bg-bone/[0.03] p-1"
             >
               {(['month', 'year'] as const).map((option) => (
                 <button

@@ -150,7 +150,7 @@ export function LegalSub({ children }: { children: React.ReactNode }) {
 
 /** Bulleted list, styled to match the rest of the site. */
 export function LegalList({ children }: { children: React.ReactNode }) {
-  return <ul className="list-disc space-y-2 pl-5 [&_li]:marker:text-ember/60">{children}</ul>;
+  return <ul className="list-disc space-y-2 pl-5 [&_li]:marker:text-ember-bright/60">{children}</ul>;
 }
 
 /** Internal or external link in body copy. */

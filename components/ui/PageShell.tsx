@@ -30,7 +30,7 @@ if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
  * Shared chrome for the standalone pages (about, how it works, pricing, login,
  * signup, app, alerts, account).
  *
- * Keeps the exact REVSENTRY vibe - near-black canvas, ember wash, custom
+ * Keeps the exact REVSENTRY vibe - deep brown canvas, ember wash, custom
  * cursor, film grain, monospaced technical labels - without mounting the heavy
  * scroll-driven 3D world that lives only on the landing experience. The motion
  * added here (ambient depth planes, a condensing header, the read-progress
@@ -91,7 +91,7 @@ export function PageShell({
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(90% 60% at 70% 12%, rgba(255,106,0,0.06), transparent 60%)',
+            'radial-gradient(90% 60% at 70% 12%, rgba(188,38,50,0.06), transparent 60%)',
         }}
         aria-hidden
       />
@@ -164,7 +164,7 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
               <span className="tech-label relative text-bone group-hover:text-ember-bright">
                 START FREE
               </span>
-              <span className="relative text-ember transition-transform duration-300 group-hover:translate-x-0.5">
+              <span className="relative text-ember-bright transition-transform duration-300 group-hover:translate-x-0.5">
                 &rarr;
               </span>
             </Link>
@@ -189,7 +189,7 @@ function ReadProgress() {
         className="h-full origin-left bg-gradient-to-r from-ember to-ember-bright"
         style={{
           transform: `scaleX(${progress})`,
-          boxShadow: progress > 0.01 ? '0 0 10px rgba(255,106,0,0.7)' : 'none',
+          boxShadow: progress > 0.01 ? '0 0 10px rgba(188,38,50,0.7)' : 'none',
         }}
       />
     </div>

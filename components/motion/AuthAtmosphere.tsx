@@ -82,7 +82,7 @@ export function AuthAtmosphere({ variant }: { variant: 'signin' | 'create' }) {
         className="h-[42rem] w-[42rem] [grid-area:1/1]"
         style={{
           background:
-            'radial-gradient(45% 45% at 50% 50%, rgba(255,106,0,0.12), transparent 70%)',
+            'radial-gradient(45% 45% at 50% 50%, rgba(188,38,50,0.12), transparent 70%)',
         }}
       />
 

@@ -29,7 +29,7 @@ export function CinematicBackgrounds() {
         
         {/* Slow moving scanning line */}
         <div
-          className="absolute left-0 w-full h-px bg-gradient-to-r from-transparent via-ember/40 to-transparent shadow-[0_0_15px_rgba(255,106,0,0.5)]"
+          className="absolute left-0 w-full h-px bg-gradient-to-r from-transparent via-ember/40 to-transparent shadow-[0_0_15px_rgba(188,38,50,0.5)]"
           style={{
             top: 0,
             animation: reduced ? 'none' : 'scanningLine 10s linear infinite',
@@ -83,8 +83,8 @@ export function CinematicBackgrounds() {
         <svg className="absolute inset-0 w-full h-full opacity-[0.09]" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <radialGradient id="alert-node-glow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FF6A00" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#FF6A00" stopOpacity="0" />
+              <stop offset="0%" stopColor="#BC2632" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#BC2632" stopOpacity="0" />
             </radialGradient>
           </defs>
 
@@ -92,7 +92,7 @@ export function CinematicBackgrounds() {
           <path
             d="M 120,250 L 320,150 L 520,300 L 720,200 L 920,350 L 1120,250"
             fill="none"
-            stroke="rgba(255,106,0,0.25)"
+            stroke="rgba(188,38,50,0.25)"
             strokeWidth="1.5"
             strokeDasharray="6 6"
             style={{
@@ -102,7 +102,7 @@ export function CinematicBackgrounds() {
           <path
             d="M 220,500 L 420,400 L 620,550 L 820,450 L 1020,600"
             fill="none"
-            stroke="rgba(255,106,0,0.18)"
+            stroke="rgba(188,38,50,0.18)"
             strokeWidth="1.2"
             strokeDasharray="5 5"
             style={{
@@ -110,24 +110,24 @@ export function CinematicBackgrounds() {
             }}
           />
 
-          <line x1="320" y1="150" x2="420" y2="400" stroke="rgba(255,106,0,0.15)" strokeWidth="1" />
-          <line x1="520" y1="300" x2="620" y2="550" stroke="rgba(255,106,0,0.15)" strokeWidth="1" />
-          <line x1="720" y1="200" x2="820" y2="450" stroke="rgba(255,106,0,0.15)" strokeWidth="1" />
-          <line x1="920" y1="350" x2="1020" y2="600" stroke="rgba(255,106,0,0.15)" strokeWidth="1" />
+          <line x1="320" y1="150" x2="420" y2="400" stroke="rgba(188,38,50,0.15)" strokeWidth="1" />
+          <line x1="520" y1="300" x2="620" y2="550" stroke="rgba(188,38,50,0.15)" strokeWidth="1" />
+          <line x1="720" y1="200" x2="820" y2="450" stroke="rgba(188,38,50,0.15)" strokeWidth="1" />
+          <line x1="920" y1="350" x2="1020" y2="600" stroke="rgba(188,38,50,0.15)" strokeWidth="1" />
 
           {/* Nodes */}
-          <circle cx="120" cy="250" r="3.5" fill="#FF8A24" />
-          <circle cx="320" cy="150" r="5" fill="#FF6A00" className="animate-pulse" style={{ animationDuration: '3s' }} />
-          <circle cx="520" cy="300" r="4" fill="#FF8A24" />
-          <circle cx="720" cy="200" r="5.5" fill="#FF6A00" className="animate-pulse" style={{ animationDuration: '4s' }} />
-          <circle cx="920" cy="350" r="4" fill="#FF8A24" />
-          <circle cx="1120" cy="250" r="3.5" fill="#FF8A24" />
+          <circle cx="120" cy="250" r="3.5" fill="#D9525C" />
+          <circle cx="320" cy="150" r="5" fill="#BC2632" className="animate-pulse" style={{ animationDuration: '3s' }} />
+          <circle cx="520" cy="300" r="4" fill="#D9525C" />
+          <circle cx="720" cy="200" r="5.5" fill="#BC2632" className="animate-pulse" style={{ animationDuration: '4s' }} />
+          <circle cx="920" cy="350" r="4" fill="#D9525C" />
+          <circle cx="1120" cy="250" r="3.5" fill="#D9525C" />
 
-          <circle cx="220" cy="500" r="4.5" fill="#FF6A00" />
-          <circle cx="420" cy="400" r="3.5" fill="#FF8A24" />
-          <circle cx="620" cy="550" r="4.5" fill="#FF6A00" className="animate-pulse" style={{ animationDuration: '3.5s' }} />
-          <circle cx="820" cy="450" r="3.5" fill="#FF8A24" />
-          <circle cx="1020" cy="600" r="4" fill="#FF6A00" />
+          <circle cx="220" cy="500" r="4.5" fill="#BC2632" />
+          <circle cx="420" cy="400" r="3.5" fill="#D9525C" />
+          <circle cx="620" cy="550" r="4.5" fill="#BC2632" className="animate-pulse" style={{ animationDuration: '3.5s' }} />
+          <circle cx="820" cy="450" r="3.5" fill="#D9525C" />
+          <circle cx="1020" cy="600" r="4" fill="#BC2632" />
 
           {/* Node Glows */}
           <circle cx="320" cy="150" r="25" fill="url(#alert-node-glow)" />
@@ -157,7 +157,7 @@ export function CinematicBackgrounds() {
           <path
             d="M -100,300 Q 200,100 500,400 T 1100,200 T 1700,500"
             fill="none"
-            stroke="rgba(255,106,0,0.2)"
+            stroke="rgba(188,38,50,0.2)"
             strokeWidth="2"
             strokeDasharray="8 8"
             style={{
@@ -167,7 +167,7 @@ export function CinematicBackgrounds() {
           <path
             d="M -50,450 Q 300,600 700,300 T 1500,400"
             fill="none"
-            stroke="rgba(255,106,0,0.15)"
+            stroke="rgba(188,38,50,0.15)"
             strokeWidth="1.5"
             strokeDasharray="6 6"
             style={{
@@ -190,14 +190,14 @@ export function CinematicBackgrounds() {
         <svg className="absolute inset-0 w-full h-full opacity-[0.05]" xmlns="http://www.w3.org/2000/svg">
           <g transform="perspective(500px) rotateX(60deg) rotateZ(-15deg) translate(200px, -200px)">
             {/* Outline layers representing e-commerce/pricing tiers */}
-            <rect x="100" y="100" width="300" height="400" fill="none" stroke="#FF6A00" strokeWidth="1" />
-            <rect x="150" y="150" width="300" height="400" fill="none" stroke="#FF8A24" strokeWidth="1" />
-            <rect x="200" y="200" width="300" height="400" fill="none" stroke="#FF6A00" strokeWidth="1" />
+            <rect x="100" y="100" width="300" height="400" fill="none" stroke="#BC2632" strokeWidth="1" />
+            <rect x="150" y="150" width="300" height="400" fill="none" stroke="#D9525C" strokeWidth="1" />
+            <rect x="200" y="200" width="300" height="400" fill="none" stroke="#BC2632" strokeWidth="1" />
 
-            <line x1="100" y1="100" x2="200" y2="200" stroke="rgba(255,106,0,0.3)" strokeWidth="1" />
-            <line x1="400" y1="100" x2="500" y2="200" stroke="rgba(255,106,0,0.3)" strokeWidth="1" />
-            <line x1="100" y1="500" x2="200" y2="600" stroke="rgba(255,106,0,0.3)" strokeWidth="1" />
-            <line x1="400" y1="500" x2="500" y2="600" stroke="rgba(255,106,0,0.3)" strokeWidth="1" />
+            <line x1="100" y1="100" x2="200" y2="200" stroke="rgba(188,38,50,0.3)" strokeWidth="1" />
+            <line x1="400" y1="100" x2="500" y2="200" stroke="rgba(188,38,50,0.3)" strokeWidth="1" />
+            <line x1="100" y1="500" x2="200" y2="600" stroke="rgba(188,38,50,0.3)" strokeWidth="1" />
+            <line x1="400" y1="500" x2="500" y2="600" stroke="rgba(188,38,50,0.3)" strokeWidth="1" />
           </g>
         </svg>
       </div>
@@ -220,9 +220,9 @@ export function CinematicBackgrounds() {
 
         {/* Orbiting fragments */}
         <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] opacity-[0.06]" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="300" cy="300" r="200" fill="none" stroke="#FF6A00" strokeWidth="1" strokeDasharray="15 350" style={{ animation: reduced ? 'none' : 'coreRotate 25s linear infinite' }} />
-          <circle cx="300" cy="300" r="240" fill="none" stroke="#FF8A24" strokeWidth="1" strokeDasharray="30 280" style={{ animation: reduced ? 'none' : 'coreRotateCounter 30s linear infinite' }} />
-          <circle cx="300" cy="300" r="160" fill="none" stroke="#FF6A00" strokeWidth="1.5" strokeDasharray="4 200" style={{ animation: reduced ? 'none' : 'coreRotate 18s linear infinite' }} />
+          <circle cx="300" cy="300" r="200" fill="none" stroke="#BC2632" strokeWidth="1" strokeDasharray="15 350" style={{ animation: reduced ? 'none' : 'coreRotate 25s linear infinite' }} />
+          <circle cx="300" cy="300" r="240" fill="none" stroke="#D9525C" strokeWidth="1" strokeDasharray="30 280" style={{ animation: reduced ? 'none' : 'coreRotateCounter 30s linear infinite' }} />
+          <circle cx="300" cy="300" r="160" fill="none" stroke="#BC2632" strokeWidth="1.5" strokeDasharray="4 200" style={{ animation: reduced ? 'none' : 'coreRotate 18s linear infinite' }} />
         </svg>
 
         <style jsx global>{`
@@ -249,7 +249,7 @@ export function CinematicBackgrounds() {
         <svg className="absolute inset-0 w-full h-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="grid-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FF6A00" stopOpacity="0.8" />
+              <stop offset="0%" stopColor="#BC2632" stopOpacity="0.8" />
               <stop offset="100%" stopColor="transparent" stopOpacity="0" />
             </linearGradient>
           </defs>
@@ -257,10 +257,10 @@ export function CinematicBackgrounds() {
           {/* Architectural structural lines */}
           <line x1="0" y1="20%" x2="100%" y2="80%" stroke="url(#grid-grad)" strokeWidth="1.5" />
           <line x1="0" y1="80%" x2="100%" y2="20%" stroke="url(#grid-grad)" strokeWidth="1.5" />
-          <line x1="20%" y1="0" x2="20%" y2="100%" stroke="rgba(255,106,0,0.2)" strokeWidth="1" />
-          <line x1="80%" y1="0" x2="80%" y2="100%" stroke="rgba(255,106,0,0.2)" strokeWidth="1" />
-          <circle cx="20%" cy="44%" r="4" fill="#FF8A24" />
-          <circle cx="80%" cy="56%" r="4" fill="#FF8A24" />
+          <line x1="20%" y1="0" x2="20%" y2="100%" stroke="rgba(188,38,50,0.2)" strokeWidth="1" />
+          <line x1="80%" y1="0" x2="80%" y2="100%" stroke="rgba(188,38,50,0.2)" strokeWidth="1" />
+          <circle cx="20%" cy="44%" r="4" fill="#D9525C" />
+          <circle cx="80%" cy="56%" r="4" fill="#D9525C" />
         </svg>
       </div>
     );

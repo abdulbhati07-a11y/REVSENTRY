@@ -67,7 +67,7 @@ export function Navbar() {
             <span className="tech-label text-bone group-hover:text-ember-bright">
               START FREE
             </span>
-            <span className="text-ember transition-transform duration-300 group-hover:translate-x-0.5">
+            <span className="text-ember-bright transition-transform duration-300 group-hover:translate-x-0.5">
               →
             </span>
           </SmartLink>

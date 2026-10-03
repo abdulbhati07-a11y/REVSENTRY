@@ -22,7 +22,7 @@ export function ScrollProgress() {
           className="absolute inset-x-0 top-0 bg-gradient-to-b from-ember-bright to-ember"
           style={{
             height: `${clamp(progress) * 100}%`,
-            boxShadow: '0 0 12px rgba(255,106,0,0.7)',
+            boxShadow: '0 0 12px rgba(188,38,50,0.7)',
           }}
         />
       </div>
@@ -30,7 +30,7 @@ export function ScrollProgress() {
         {String(total).padStart(2, '0')}
       </span>
       <span
-        className="tech-label rotate-180 text-[0.55rem] text-ember"
+        className="tech-label rotate-180 text-[0.55rem] text-ember-bright"
         style={{ writingMode: 'vertical-rl' }}
       >
         {active.name}

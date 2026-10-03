@@ -14,13 +14,14 @@ export function Environment() {
   const theme = useTheme();
   const light = theme === 'light';
 
-  // In light mode the room repaints as warm paper: the fog + clear colour lift
-  // to a bright neutral and the floor/ambient fill warm to match. The ember key
-  // and rim lights are left exactly as they are — the brand signature that
+  // In light mode the room repaints as cream: the fog + clear colour lift to a
+  // bright neutral and the floor/ambient fill warm to match. The ember key and
+  // rim lights keep their rig exactly as it is — same positions, angles and
+  // intensities; only their colour follows the palette — so the signature that
   // sculpts the device reads on either ground.
-  const room = light ? '#ece7dd' : '#030303';
-  const floor = light ? '#d7d1c6' : '#050505';
-  const ambientColor = light ? '#cbb9a0' : '#20140c';
+  const room = light ? '#F2EBE0' : '#211109';
+  const floor = light ? '#E3D9CB' : '#2A1509';
+  const ambientColor = light ? '#D9C9B4' : '#3A1F10';
   const ambientIntensity = light ? 0.42 : 0.12;
 
   useFrame((state) => {
@@ -46,11 +47,11 @@ export function Environment() {
         intensity={22}
         distance={20}
         decay={2}
-        color="#FF7A1F"
+        color="#D9525C"
       />
 
       {/* Cool fill from the left to sculpt the device */}
-      <pointLight position={[-5, 1, 2]} intensity={4} distance={18} decay={2} color="#2a3550" />
+      <pointLight position={[-5, 1, 2]} intensity={4} distance={18} decay={2} color="#522C17" />
 
       {/* Rim light from behind for edge definition */}
       <spotLight
@@ -59,7 +60,7 @@ export function Environment() {
         penumbra={1}
         intensity={30}
         distance={24}
-        color="#FF6A00"
+        color="#BC2632"
       />
 
       {/* Reflective-ish dark floor */}

@@ -93,7 +93,7 @@ export const GlassPanel = forwardRef<HTMLDivElement, GlassPanelProps>(
         ref={innerRef}
         className={cn(
           'relative overflow-hidden rounded-lg glass transition-all duration-300',
-          glow && 'shadow-[0_0_60px_-20px_rgba(255,106,0,0.35)]',
+          glow && 'shadow-[0_0_60px_-20px_rgba(188,38,50,0.35)]',
           hover && 'hover-lift hover:border-ember/25',
           sheen && 'hover-sheen',
           className,
@@ -107,7 +107,7 @@ export const GlassPanel = forwardRef<HTMLDivElement, GlassPanelProps>(
           <div
             className="glass-radial-glow pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500"
             style={{
-              background: 'radial-gradient(130px circle at var(--mouse-x, -999px) var(--mouse-y, -999px), rgba(255, 106, 0, 0.12), transparent 80%)',
+              background: 'radial-gradient(130px circle at var(--mouse-x, -999px) var(--mouse-y, -999px), rgba(188, 38, 50, 0.12), transparent 80%)',
               mixBlendMode: 'screen',
             }}
           />

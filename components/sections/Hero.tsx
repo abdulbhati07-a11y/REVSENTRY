@@ -10,7 +10,7 @@ import { RevealText } from '@/components/ui/RevealText';
 import Link from 'next/link';
 
 /**
- * HERO — full viewport, near-black. The 3D device lives behind (in Scene).
+ * HERO — full viewport, deep brown. The 3D device lives behind (in Scene).
  * The copy reveals after the preloader hands off (`ready`).
  */
 export function Hero({ ready }: { ready: boolean }) {

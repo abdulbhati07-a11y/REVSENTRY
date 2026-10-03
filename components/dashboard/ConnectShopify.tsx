@@ -48,7 +48,7 @@ export function ConnectShopify() {
           type="submit"
           className={cn(
             'group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ember px-6',
-            'display text-[0.72rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]',
+            'display text-[0.72rem] tracking-wider2 text-ember-fg transition-transform duration-300 hover:scale-[1.01]',
           )}
           data-cursor="expand"
         >

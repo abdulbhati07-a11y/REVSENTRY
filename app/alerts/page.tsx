@@ -103,7 +103,7 @@ export default function AlertsPage() {
               </p>
               <Link
                 href="/app"
-                className="mt-4 inline-flex text-sm text-ember-bright hover:text-ember"
+                className="mt-4 inline-flex text-sm text-ember-bright hover:text-ember-bright"
                 data-cursor="expand"
               >
                 Go to dashboard →

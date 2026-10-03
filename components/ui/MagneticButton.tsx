@@ -103,7 +103,7 @@ export function MagneticButton({
     'group relative inline-flex items-center justify-center rounded-full px-8 py-4',
     'display text-[0.78rem] tracking-wider2 transition-colors duration-300',
     variant === 'solid'
-      ? 'text-ink-900'
+      ? 'text-ember-fg'
       : 'text-bone border border-bone/15 hover:border-ember/50',
     className,
   );

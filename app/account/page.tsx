@@ -228,7 +228,7 @@ export default function AccountPage() {
                 disabled={status === 'saving'}
                 className={cn(
                   'group mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ember',
-                  'display text-[0.72rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.005]',
+                  'display text-[0.72rem] tracking-wider2 text-ember-fg transition-transform duration-300 hover:scale-[1.005]',
                   status === 'saving' && 'cursor-not-allowed opacity-60',
                 )}
                 data-cursor="expand"
@@ -268,7 +268,7 @@ export default function AccountPage() {
             {!acct?.hasBilling && (
               <p className="mt-3 text-[0.72rem] text-bone-mute">
                 No billing account yet.{' '}
-                <Link href="/pricing" className="text-ember-bright hover:text-ember">
+                <Link href="/pricing" className="text-ember-bright hover:text-ember-bright">
                   Choose a plan
                 </Link>{' '}
                 to enable the portal.

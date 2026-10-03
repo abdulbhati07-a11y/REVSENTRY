@@ -8,17 +8,17 @@
 
     Colours are literal here rather than theme tokens — a favicon is rendered
     outside the document, so there is no cascade for a var() to resolve against.
-    Kept in sync with app/globals.css by hand: ink 900 #030303, bone #F3F1EB,
-    ember #FF6A00.
+    Kept in sync with app/globals.css by hand: ink 900 #211109, bone #F2EBE0,
+    ember #BC2632.
   -->
-  <rect width="24" height="24" fill="#030303"/>
+  <rect width="24" height="24" fill="#211109"/>
 
   <!-- healthy revenue: flat, neutral -->
-  <path d="M3.4 4.1H8.9" stroke="#F3F1EB" stroke-opacity="0.5" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M3.4 4.1H8.9" stroke="#F2EBE0" stroke-opacity="0.5" stroke-width="2.8" stroke-linecap="round"/>
   <!-- the drop -->
-  <path d="M8.9 4.1L15.9 15.1" stroke="#FF6A00" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M8.9 4.1L15.9 15.1" stroke="#BC2632" stroke-width="2.8" stroke-linecap="round"/>
   <!-- sentry lock -->
-  <circle cx="15.9" cy="15.1" r="5.2" fill="none" stroke="#FF6A00" stroke-opacity="0.6" stroke-width="2.3"/>
+  <circle cx="15.9" cy="15.1" r="5.2" fill="none" stroke="#BC2632" stroke-opacity="0.6" stroke-width="2.3"/>
   <!-- terminus -->
-  <circle cx="15.9" cy="15.1" r="2.3" fill="#F3F1EB"/>
+  <circle cx="15.9" cy="15.1" r="2.3" fill="#F2EBE0"/>
 </svg>

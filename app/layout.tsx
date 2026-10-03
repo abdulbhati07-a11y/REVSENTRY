@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#030303',
+  themeColor: '#211109',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -58,7 +58,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var t=localStorage.getItem('revsentry-theme');var d=(t==='light'||t==='dark')?t:'dark';document.documentElement.dataset.theme=d;var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.setAttribute('content',d==='light'?'#f7f5ef':'#030303');}catch(e){document.documentElement.dataset.theme='dark';}})();",
+              "(function(){try{var t=localStorage.getItem('revsentry-theme');var d=(t==='light'||t==='dark')?t:'dark';document.documentElement.dataset.theme=d;var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.setAttribute('content',d==='light'?'#f2ebe0':'#211109');}catch(e){document.documentElement.dataset.theme='dark';}})();",
           }}
         />
         {/*

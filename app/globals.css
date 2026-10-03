@@ -6,43 +6,47 @@
   /* Colour tokens as space-separated RGB channels so Tailwind can layer its own
      alpha on top (`bg-ink-900/50`, `border-bone/[0.06]`) AND so the whole
      palette can be swapped per theme from one place. Dark is the default and
-     these values are byte-identical to the original hard-coded hex — nothing
-     about the dark experience changes. The light palette lives in the
-     `[data-theme='light']` block below. */
-  --ink-900-rgb: 3 3 3;
-  --ink-800-rgb: 6 6 6;
-  --ink-700-rgb: 9 9 9;
-  --ink-600-rgb: 13 13 13;
-  --ink-500-rgb: 17 17 17;
-  --bone-rgb: 243 241 235;
+     these values are the brand palette rendered for a dark ground: the ink ramp
+     is Chocolate Brown lifted off black, bone is Cream, ember is Dawn Red. The
+     light palette lives in the `[data-theme='light']` block below. */
+  --ink-900-rgb: 33 17 9;
+  --ink-800-rgb: 49 26 14;
+  --ink-700-rgb: 65 35 19;
+  --ink-600-rgb: 85 45 24;
+  --ink-500-rgb: 109 58 31;
+  --bone-rgb: 242 235 224;
   /* soft/mute lifted a notch for legibility on the tiny uppercase labels they
      tint — still clearly "soft/muted", comfortably past 4.5:1 on the canvas. */
-  --bone-soft-rgb: 176 171 160;
-  --bone-mute-rgb: 158 153 142;
-  --ember-rgb: 255 106 0;
-  --ember-bright-rgb: 255 138 36;
-  --ember-deep-rgb: 184 68 0;
+  --bone-soft-rgb: 179 170 160;
+  --bone-mute-rgb: 163 152 142;
+  --ember-rgb: 188 38 50;
+  --ember-bright-rgb: 217 82 92;
+  --ember-deep-rgb: 142 32 48;
+  /* The label colour for anything sitting ON an ember fill. Dawn Red is darker
+     than the orange it replaces, so neither ink nor bone reads on it in both
+     themes; Cream does (5.1:1), and it is the same in either theme. */
+  --ember-fg-rgb: 242 235 224;
 }
 
 /* ---------- Light theme ----------
    Opt-in via the header toggle (persisted in localStorage, applied pre-paint by
-   the inline script in app/layout). The near-black canvas becomes warm paper,
-   bone inverts to near-black ink for text — and stays the same token for the
+   the inline script in app/layout). The deep canvas becomes Cream, bone inverts
+   to Chocolate Brown for text — and stays the same token for the
    hairline borders and tick-marks that use it at low alpha, so those simply
    darken — and ember deepens to stay legible on a light ground. Every Tailwind
    `ink/bone/ember` utility across the site, landing included, follows along. */
 :root[data-theme='light'] {
-  --ink-900-rgb: 247 245 239;
-  --ink-800-rgb: 255 255 255;
-  --ink-700-rgb: 241 238 231;
-  --ink-600-rgb: 234 231 223;
-  --ink-500-rgb: 227 223 214;
-  --bone-rgb: 26 25 22;
-  --bone-soft-rgb: 84 80 72;
-  --bone-mute-rgb: 108 104 95;
-  --ember-rgb: 226 84 0;
-  --ember-bright-rgb: 183 74 0;
-  --ember-deep-rgb: 146 54 0;
+  --ink-900-rgb: 242 235 224;
+  --ink-800-rgb: 248 244 238;
+  --ink-700-rgb: 234 224 212;
+  --ink-600-rgb: 226 214 201;
+  --ink-500-rgb: 219 203 189;
+  --bone-rgb: 109 58 31;
+  --bone-soft-rgb: 125 79 54;
+  --bone-mute-rgb: 138 97 74;
+  --ember-rgb: 188 38 50;
+  --ember-bright-rgb: 172 42 46;
+  --ember-deep-rgb: 152 47 41;
 }
 
 * {
@@ -76,7 +80,7 @@ body {
 }
 
 ::selection {
-  background: rgba(255, 106, 0, 0.28);
+  background: rgba(188, 38, 50, 0.28);
   color: rgb(var(--bone-rgb));
 }
 
@@ -161,7 +165,7 @@ body {
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hover-lift:hover {
     transform: translateY(-4px);
-    box-shadow: 0 24px 60px -32px rgba(255, 106, 0, 0.45);
+    box-shadow: 0 24px 60px -32px rgba(188, 38, 50, 0.45);
   }
 }
 /* Diagonal ember sheen that sweeps once on hover. */
@@ -174,7 +178,7 @@ body {
   background: linear-gradient(
     115deg,
     transparent 35%,
-    rgba(255, 138, 36, 0.09) 50%,
+    rgba(217, 82, 92, 0.09) 50%,
     transparent 65%
   );
   transform: translateX(-60%);
@@ -193,15 +197,15 @@ body {
 .glass {
   background: linear-gradient(
     160deg,
-    rgba(20, 18, 16, 0.55),
-    rgba(8, 8, 8, 0.35)
+    rgba(49, 26, 14, 0.55),
+    rgba(33, 17, 9, 0.35)
   );
-  border: 1px solid rgba(243, 241, 235, 0.07);
+  border: 1px solid rgba(242, 235, 224, 0.07);
   backdrop-filter: blur(14px) saturate(120%);
   -webkit-backdrop-filter: blur(14px) saturate(120%);
 }
 .glass-hair {
-  border: 1px solid rgba(243, 241, 235, 0.06);
+  border: 1px solid rgba(242, 235, 224, 0.06);
 }
 
 .ember-line {
@@ -212,12 +216,12 @@ body {
     rgb(var(--ember-bright-rgb)) 60%,
     transparent
   );
-  box-shadow: 0 0 24px 2px rgba(255, 106, 0, 0.4);
+  box-shadow: 0 0 24px 2px rgba(188, 38, 50, 0.4);
 }
 
 .ember-text {
   color: rgb(var(--ember-bright-rgb));
-  text-shadow: 0 0 24px rgba(255, 106, 0, 0.35);
+  text-shadow: 0 0 24px rgba(188, 38, 50, 0.35);
 }
 
 .grid-hairlines {
@@ -244,7 +248,7 @@ body {
   background: radial-gradient(
     120% 100% at 50% 42%,
     transparent 55%,
-    rgba(0, 0, 0, 0.55) 100%
+    rgba(33, 17, 9, 0.55) 100%
   );
 }
 
@@ -261,9 +265,10 @@ body {
   border: 0;
 }
 
-/* Focus ring — visible, on-brand. */
+/* Focus ring — visible, on-brand. Uses the bright accent step rather than the
+   base red so the ring still clears 3:1 against the panels it lands on. */
 :focus-visible {
-  outline: 2px solid rgb(var(--ember-rgb));
+  outline: 2px solid rgb(var(--ember-bright-rgb));
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -329,19 +334,19 @@ body {
 :root[data-theme='light'] .glass {
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.72),
-    rgba(255, 255, 255, 0.42)
+    rgba(248, 244, 238, 0.72),
+    rgba(242, 235, 224, 0.42)
   );
-  border-color: rgba(26, 25, 22, 0.1);
+  border-color: rgba(109, 58, 31, 0.1);
 }
 :root[data-theme='light'] .glass-hair {
-  border-color: rgba(26, 25, 22, 0.08);
+  border-color: rgba(109, 58, 31, 0.08);
 }
 :root[data-theme='light'] .vignette {
   background: radial-gradient(
     120% 100% at 50% 42%,
     transparent 58%,
-    rgba(26, 25, 22, 0.05) 100%
+    rgba(109, 58, 31, 0.05) 100%
   );
 }
 :root[data-theme='light'] .grain {
@@ -351,9 +356,10 @@ body {
   mix-blend-mode: multiply;
   opacity: calc(var(--aurora-base, 0.5) * 0.4 + var(--aurora-v, 0) * 0.3);
 }
-/* SCENE 09's darkening scrim (`bg-black`, scrubbed to 0.4 opacity) exists to
-   deepen the near-black CTA against the dark canvas. On warm paper a black wash
-   would only dirty the section, so the scrim is dropped in light mode. The
+/* SCENE 09's darkening scrim (the ink-900 canvas colour, scrubbed to 0.4
+   opacity) exists to deepen the deep-brown CTA against the dark canvas. On cream
+   a dark wash would only dirty the section, so the scrim is dropped in light
+   mode. The
    reveal timeline still runs unchanged — it just animates a transparent layer. */
 :root[data-theme='light'] .cta-scrim {
   background: transparent;

@@ -74,7 +74,7 @@ export function AuroraField() {
             width: '48vw',
             height: '48vw',
             background:
-              'radial-gradient(circle at center, rgba(255,106,0,0.16), rgba(255,106,0,0) 70%)',
+              'radial-gradient(circle at center, rgba(188,38,50,0.16), rgba(188,38,50,0) 70%)',
           } as React.CSSProperties
         }
       />
@@ -88,7 +88,7 @@ export function AuroraField() {
             width: '42vw',
             height: '42vw',
             background:
-              'radial-gradient(circle at center, rgba(184,68,0,0.15), rgba(184,68,0,0) 70%)',
+              'radial-gradient(circle at center, rgba(142,32,48,0.15), rgba(142,32,48,0) 70%)',
           } as React.CSSProperties
         }
       />
@@ -102,7 +102,7 @@ export function AuroraField() {
             width: '40vw',
             height: '40vw',
             background:
-              'radial-gradient(circle at center, rgba(255,138,36,0.12), rgba(255,138,36,0) 70%)',
+              'radial-gradient(circle at center, rgba(217,82,92,0.12), rgba(217,82,92,0) 70%)',
           } as React.CSSProperties
         }
       />

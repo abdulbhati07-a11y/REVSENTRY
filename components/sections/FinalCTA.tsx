@@ -11,7 +11,7 @@ import { useRef } from 'react';
 
 /**
  * SCENE 09 — FINAL CTA. Everything minimal, near-pure-black (the rig has pushed
- * the device far into the distance as a tiny orange light). Brand + tagline +
+ * the device far into the distance as a tiny ember light). Brand + tagline +
  * the magnetic ENTER button.
  */
 export function FinalCTA() {
@@ -77,7 +77,7 @@ export function FinalCTA() {
     >
       <div 
         ref={bgRef} 
-        className="cta-scrim pointer-events-none absolute inset-0 -z-10 bg-black"
+        className="cta-scrim pointer-events-none absolute inset-0 -z-10 bg-ink-900"
         aria-hidden 
       />
       <div ref={contentRef} className="will-change-transform [transform-style:preserve-3d]">

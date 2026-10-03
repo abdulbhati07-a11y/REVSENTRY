@@ -31,12 +31,12 @@ function Bar({ position, rotation = [0, 0, 0], size, intensity = 1, speed = 0.6,
     <group position={position} rotation={rotation}>
       <mesh>
         <boxGeometry args={size} />
-        <meshBasicMaterial ref={matRef} color="#FF6A00" toneMapped={false} transparent />
+        <meshBasicMaterial ref={matRef} color="#BC2632" toneMapped={false} transparent />
       </mesh>
       {/* glow halo */}
       <mesh scale={[1.6, 3, 1]}>
         <planeGeometry args={[size[0], size[1]]} />
-        <meshBasicMaterial color="#FF8A24" transparent opacity={0.14 * intensity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color="#D9525C" transparent opacity={0.14 * intensity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -44,7 +44,7 @@ function Bar({ position, rotation = [0, 0, 0], size, intensity = 1, speed = 0.6,
 
 /**
  * Thin glowing architectural light elements arranged behind the device.
- * These are the primary source of the cinematic orange atmosphere.
+ * These are the primary source of the cinematic ember atmosphere.
  * On low tier we render fewer bars.
  */
 export function LightBars({ tier }: { tier: PerfTier }) {
@@ -76,7 +76,7 @@ export function LightBars({ tier }: { tier: PerfTier }) {
           {[[-5, 3, 0], [5, 3, -1], [-4, -3, 1], [4.5, -2.5, 0]].map((p, i) => (
             <mesh key={i} position={p as [number, number, number]}>
               <sphereGeometry args={[0.03, 8, 8]} />
-              <meshBasicMaterial color="#FF8A24" toneMapped={false} />
+              <meshBasicMaterial color="#D9525C" toneMapped={false} />
             </mesh>
           ))}
         </>

@@ -34,18 +34,18 @@ export function ProductScreen({ width, height }: { width: number; height: number
   useMemo(() => {
     const W = canvas.width;
     const H = canvas.height;
-    const ember = '#FF6A00';
-    const emberB = '#FF8A24';
-    const bone = '#F3F1EB';
-    const soft = '#8A8781';
-    const mute = '#55524E';
+    const ember = '#BC2632';
+    const emberB = '#D9525C';
+    const bone = '#F2EBE0';
+    const soft = '#B3AAA0';
+    const mute = '#8A6A55';
 
     // background
-    ctx.fillStyle = '#0a0a0c';
+    ctx.fillStyle = '#211109';
     ctx.fillRect(0, 0, W, H);
     const grad = ctx.createRadialGradient(W * 0.7, H * 0.1, 0, W * 0.7, H * 0.1, W * 0.7);
-    grad.addColorStop(0, 'rgba(255,106,0,0.06)');
-    grad.addColorStop(1, 'rgba(255,106,0,0)');
+    grad.addColorStop(0, 'rgba(188,38,50,0.06)');
+    grad.addColorStop(1, 'rgba(188,38,50,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
@@ -53,9 +53,9 @@ export function ProductScreen({ width, height }: { width: number; height: number
     const sidebarW = 150;
 
     // sidebar
-    ctx.fillStyle = 'rgba(255,255,255,0.015)';
+    ctx.fillStyle = 'rgba(242,235,224,0.015)';
     ctx.fillRect(0, 0, sidebarW, H);
-    ctx.strokeStyle = 'rgba(243,241,235,0.06)';
+    ctx.strokeStyle = 'rgba(242,235,224,0.06)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(sidebarW, 0);
@@ -75,7 +75,7 @@ export function ProductScreen({ width, height }: { width: number; height: number
     nav.forEach((item, i) => {
       const y = 90 + i * 34;
       if (i === 0) {
-        ctx.fillStyle = 'rgba(255,106,0,0.10)';
+        ctx.fillStyle = 'rgba(188,38,50,0.10)';
         ctx.fillRect(18, y - 16, sidebarW - 36, 26);
         ctx.fillStyle = bone;
       } else {
@@ -106,7 +106,7 @@ export function ProductScreen({ width, height }: { width: number; height: number
     ctx.fillStyle = bone;
     ctx.font = '600 20px "Space Grotesk", sans-serif';
     ctx.fillText('Revenue Intelligence', mainX, 66);
-    ctx.strokeStyle = 'rgba(243,241,235,0.06)';
+    ctx.strokeStyle = 'rgba(242,235,224,0.06)';
     ctx.beginPath();
     ctx.moveTo(mainX, 86);
     ctx.lineTo(mainX + mainW, 86);
@@ -119,14 +119,14 @@ export function ProductScreen({ width, height }: { width: number; height: number
     const kpiW = (mainW - gap * 3) / 4;
     METRICS.forEach((m, i) => {
       const x = mainX + i * (kpiW + gap);
-      ctx.fillStyle = 'rgba(255,255,255,0.015)';
+      ctx.fillStyle = 'rgba(242,235,224,0.015)';
       roundRect(ctx, x, kpiY, kpiW, kpiH, 6);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(243,241,235,0.06)';
+      ctx.strokeStyle = 'rgba(242,235,224,0.06)';
       roundRect(ctx, x, kpiY, kpiW, kpiH, 6);
       ctx.stroke();
       // dot
-      ctx.fillStyle = 'rgba(255,106,0,0.5)';
+      ctx.fillStyle = 'rgba(188,38,50,0.5)';
       ctx.beginPath();
       ctx.arc(x + kpiW - 14, kpiY + 14, 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -148,10 +148,10 @@ export function ProductScreen({ width, height }: { width: number; height: number
     const chY = kpiY + kpiH + gap;
     const chH = H - chY - pad;
     const chW = mainW * 0.64;
-    ctx.fillStyle = 'rgba(255,255,255,0.015)';
+    ctx.fillStyle = 'rgba(242,235,224,0.015)';
     roundRect(ctx, mainX, chY, chW, chH, 6);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(243,241,235,0.06)';
+    ctx.strokeStyle = 'rgba(242,235,224,0.06)';
     roundRect(ctx, mainX, chY, chW, chH, 6);
     ctx.stroke();
     ctx.fillStyle = soft;
@@ -180,8 +180,8 @@ export function ProductScreen({ width, height }: { width: number; height: number
     }
     // area fill
     const fill = ctx.createLinearGradient(0, gy, 0, gy + gh);
-    fill.addColorStop(0, 'rgba(255,106,0,0.28)');
-    fill.addColorStop(1, 'rgba(255,106,0,0)');
+    fill.addColorStop(0, 'rgba(188,38,50,0.28)');
+    fill.addColorStop(1, 'rgba(188,38,50,0)');
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
     pts.forEach((p) => ctx.lineTo(p[0], p[1]));
@@ -207,10 +207,10 @@ export function ProductScreen({ width, height }: { width: number; height: number
     // activity panel
     const acX = mainX + chW + gap;
     const acW = mainW - chW - gap;
-    ctx.fillStyle = 'rgba(255,255,255,0.015)';
+    ctx.fillStyle = 'rgba(242,235,224,0.015)';
     roundRect(ctx, acX, chY, acW, chH, 6);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(243,241,235,0.06)';
+    ctx.strokeStyle = 'rgba(242,235,224,0.06)';
     roundRect(ctx, acX, chY, acW, chH, 6);
     ctx.stroke();
     ctx.fillStyle = soft;
@@ -224,7 +224,7 @@ export function ProductScreen({ width, height }: { width: number; height: number
     ] as const;
     rows.forEach((r, i) => {
       const y = chY + 48 + i * 26;
-      ctx.fillStyle = r[2] ? ember : 'rgba(243,241,235,0.3)';
+      ctx.fillStyle = r[2] ? ember : 'rgba(242,235,224,0.3)';
       ctx.beginPath();
       ctx.arc(acX + 18, y, 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -258,13 +258,13 @@ export function ProductScreen({ width, height }: { width: number; height: number
       {/* moving scanline */}
       <mesh ref={scanRef} position={[0, 0, 0.002]}>
         <planeGeometry args={[width, height * 0.04]} />
-        <meshBasicMaterial color="#FF8A24" transparent opacity={0.05} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color="#D9525C" transparent opacity={0.05} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
 
       {/* forward glow spill */}
       <mesh position={[0, 0, 0.02]} scale={[1.08, 1.12, 1]}>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial color="#FF6A00" transparent opacity={0.03} toneMapped={false} depthWrite={false} />
+        <meshBasicMaterial color="#BC2632" transparent opacity={0.03} toneMapped={false} depthWrite={false} />
       </mesh>
     </group>
   );

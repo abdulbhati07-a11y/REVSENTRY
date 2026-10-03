@@ -104,7 +104,7 @@ export function Dashboard({
       >
         <div>
           <div className="mb-8 flex items-center gap-2">
-            <span className="h-2 w-2 rounded-sm bg-ember" style={{ boxShadow: '0 0 10px #FF6A00' }} />
+            <span className="h-2 w-2 rounded-sm bg-ember" style={{ boxShadow: '0 0 10px #BC2632' }} />
             <span className="display text-xs tracking-wider2">{brandName}</span>
           </div>
           <nav className="flex flex-col gap-1">

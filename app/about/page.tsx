@@ -148,7 +148,7 @@ export default function AboutPage() {
               <a
                 href="mailto:support@revsentry.org"
                 data-reveal-child
-                className="display inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember px-8 text-[0.78rem] tracking-wider2 text-ink-900 transition-transform duration-300 hover:scale-[1.01]"
+                className="display inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ember px-8 text-[0.78rem] tracking-wider2 text-ember-fg transition-transform duration-300 hover:scale-[1.01]"
                 data-cursor="expand"
               >
                 GET IN TOUCH →

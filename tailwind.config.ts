@@ -14,8 +14,8 @@ const config: Config = {
         // (app/globals.css) so a whole palette can be swapped per theme, while
         // the `<alpha-value>` placeholder keeps every Tailwind alpha modifier
         // (`bg-ink-900/50`, `border-bone/[0.06]`) working exactly as before.
-        // Dark is the default and its channel values are byte-identical to the
-        // original hex — the dark build is unchanged.
+        // Dark is the default; the channel values are the brand palette
+        // (Chocolate Brown / Cream / Dawn Red) rendered for a dark ground.
         ink: {
           900: 'rgb(var(--ink-900-rgb) / <alpha-value>)',
           800: 'rgb(var(--ink-800-rgb) / <alpha-value>)',
@@ -32,7 +32,9 @@ const config: Config = {
           DEFAULT: 'rgb(var(--ember-rgb) / <alpha-value>)',
           bright: 'rgb(var(--ember-bright-rgb) / <alpha-value>)',
           deep: 'rgb(var(--ember-deep-rgb) / <alpha-value>)',
-          glow: 'rgba(255,106,0,0.55)',
+          // Label colour for text sitting ON an ember fill.
+          fg: 'rgb(var(--ember-fg-rgb) / <alpha-value>)',
+          glow: 'rgba(188,38,50,0.55)',
         },
       },
       fontFamily: {

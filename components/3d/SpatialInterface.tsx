@@ -78,7 +78,7 @@ export function SpatialInterface({ tier }: { tier: PerfTier }) {
         </bufferGeometry>
         <pointsMaterial
           ref={nodeMat}
-          color="#FF8A24"
+          color="#D9525C"
           size={0.09}
           sizeAttenuation
           transparent
@@ -94,7 +94,7 @@ export function SpatialInterface({ tier }: { tier: PerfTier }) {
         </bufferGeometry>
         <lineBasicMaterial
           ref={lineMat}
-          color="#FF6A00"
+          color="#BC2632"
           transparent
           opacity={0}
           depthWrite={false}

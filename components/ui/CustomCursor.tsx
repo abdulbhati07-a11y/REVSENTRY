@@ -40,9 +40,9 @@ export function CustomCursor() {
         ring.style.width = expanded ? '58px' : '34px';
         ring.style.height = expanded ? '58px' : '34px';
         ring.style.borderColor = expanded
-          ? 'rgba(255,106,0,0.9)'
+          ? 'rgba(188,38,50,0.9)'
           : 'rgb(var(--bone-rgb) / 0.4)';
-        ring.style.background = expanded ? 'rgba(255,106,0,0.06)' : 'transparent';
+        ring.style.background = expanded ? 'rgba(188,38,50,0.06)' : 'transparent';
       }
     };
 
@@ -88,7 +88,7 @@ export function CustomCursor() {
       <div
         ref={dotRef}
         className="pointer-events-none fixed left-0 top-0 z-[100] h-1.5 w-1.5 rounded-full bg-ember"
-        style={{ boxShadow: '0 0 12px rgba(255,106,0,0.9)' }}
+        style={{ boxShadow: '0 0 12px rgba(188,38,50,0.9)' }}
       />
       <div
         ref={ringRef}
