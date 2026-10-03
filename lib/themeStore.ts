@@ -7,8 +7,7 @@
  *
  * The `<html data-theme>` attribute — set before first paint by the inline
  * script in app/layout — is the source of truth on load; this store syncs from
- * it (init) and writes back to it + localStorage (set). Default is dark, which
- * keeps the original experience byte-identical.
+ * it (init) and writes back to it + localStorage (set). Default is dark.
  */
 
 export type Theme = 'dark' | 'light';

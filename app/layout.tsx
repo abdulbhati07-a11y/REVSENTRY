@@ -48,8 +48,8 @@ export default function RootLayout({
       <body>
         {/*
           Applies the saved theme to <html> before first paint, so there's no
-          flash of the wrong palette on reload. Default is dark — byte-identical
-          to before. Kept as a raw inline script (not a component) so it runs
+          flash of the wrong palette on reload. Default is dark.
+          Kept as a raw inline script (not a component) so it runs
           ahead of hydration; that's why <html> carries suppressHydrationWarning.
           Also syncs <meta name="theme-color"> to the resolved theme so browser
           chrome follows the toggle; the two colour literals below mirror
