@@ -255,7 +255,7 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
         <PageHeading
           eyebrow="PRICING · SIMPLE & HONEST"
           title="PRICED TO PAY FOR ITSELF."
-          subtitle="One caught revenue drop covers the plan. Start free — connect your store in a click, no card required."
+          subtitle="One caught revenue drop covers the plan. Start with a 7-day free trial — connect your store in a click, cancel anytime."
         />
 
         {/* Billing cycle. Additive to the original layout; the tiers below are
