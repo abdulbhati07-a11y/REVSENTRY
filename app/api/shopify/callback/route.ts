@@ -37,9 +37,35 @@ export async function GET(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.redirect(new URL('/login', req.url));
 
-  const accessToken = await exchangeToken(shop, code);
-
   const existing = await findStoreByDomain(shop);
+
+  // A store row is keyed on shop_domain globally (schema.sql), so without this
+  // guard a second account completing OAuth on an already-linked shop would
+  // take it over — and inherit its entire metric and alert history with it.
+  // Ownership is established only by the account that linked the store first.
+  //
+  // Checked before the code is exchanged: a request that is going to be refused
+  // should not spend the merchant's one-time code or cost a Shopify round trip.
+  if (existing && existing.userId !== user.id) {
+    return NextResponse.json(
+      { error: 'This store is already connected to another account.' },
+      { status: 409 },
+    );
+  }
+
+  // Shopify rejecting the code — expired, already redeemed, or issued against
+  // different credentials — is an expected outcome rather than a crash. Left
+  // uncaught it surfaced as a raw 500 with nothing to act on.
+  let accessToken: string;
+  try {
+    accessToken = await exchangeToken(shop, code);
+  } catch {
+    return NextResponse.json(
+      { error: 'Could not complete the Shopify install.' },
+      { status: 502 },
+    );
+  }
+
   const store: Store = {
     id: existing?.id ?? newId(),
     userId: user.id,
