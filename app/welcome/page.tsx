@@ -1,6 +1,24 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell, PageHeading } from '@/components/ui/PageShell';
 import { GlassPanel } from '@/components/ui/GlassPanel';
+
+/**
+ * `noindex` closes the last gap in the private half of the site. This route was
+ * already listed in app/robots.ts, but a disallow only asks crawlers not to
+ * fetch — a disallowed URL that something else links to can still be listed in
+ * results, just without its content. The directive that removes it has to come
+ * from the page.
+ *
+ * `nofollow` comes with it: the page is a checkout receipt, and there is nothing
+ * here a crawler should follow.
+ *
+ * Only `robots` is set. Title and description stay inherited from the root
+ * layout, so nothing about how this page renders or describes itself changes.
+ */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * Checkout return page — where Paddle sends a customer after a successful
