@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { env } from '@/lib/server/env';
 import { PRICING } from '@/lib/constants';
@@ -21,6 +22,27 @@ import PricingTiers from '@/components/pricing/PricingTiers';
  * pricing, and it is worth knowing before it shows up in a caching surprise.
  */
 export const dynamic = 'force-dynamic';
+
+/**
+ * Without this the page inherits the root layout's title and description
+ * verbatim, which meant /pricing shipped the homepage's metadata word for word.
+ * Google reads near-identical titles across two URLs as duplication and will
+ * often pick its own snippet for one of them — on the page people most often
+ * arrive at from a search for what this costs.
+ *
+ * No figures. The page itself refuses to render a price until Paddle answers
+ * (see components/pricing/PricingTiers.tsx), because Paddle is the merchant of
+ * record and the number it charges is the only one that is true. A price
+ * written into a static description here would be exactly the hardcoded string
+ * the rest of this page is built to avoid, and it would go stale the first time
+ * a plan is repriced. The plan names and the trial are what can be stated
+ * without qualification.
+ */
+export const metadata: Metadata = {
+  title: 'REVSENTRY — Pricing',
+  description:
+    'Three plans for Shopify revenue monitoring — Starter, Growth and Scale — from a single store to unlimited. Every plan starts with a 7-day free trial.',
+};
 
 export default function PricingPage() {
   const country = normalizeCountry(headers().get('x-vercel-ip-country'));
