@@ -149,9 +149,28 @@ export async function registerWebhooks(store: Store): Promise<string[]> {
         },
       );
       // 201 created, or 422 when it already exists — both mean "subscribed".
-      if (res.ok || res.status === 422) subscribed.push(topic);
-    } catch {
-      // network hiccup — the next OAuth/cron pass re-attempts registration
+      // Anything else is a real refusal, most often the 403 Shopify returns for
+      // orders/* and refunds/* until the app is approved for protected customer
+      // data. Swallowing it would leave the store silently without real-time
+      // ingestion, so it is logged with the body Shopify gives us.
+      if (res.ok || res.status === 422) {
+        subscribed.push(topic);
+      } else {
+        let detail = '';
+        try {
+          detail = (await res.text()).slice(0, 300);
+        } catch {
+          // body already consumed or unreadable — the status alone is enough
+        }
+        console.warn(
+          `[shopify] webhook ${topic} NOT registered on ${store.shopDomain}: ` +
+            `${res.status} ${detail}`,
+        );
+      }
+    } catch (err) {
+      // Network hiccup. Nothing re-registers on its own — this only runs during
+      // OAuth — so the failure is logged rather than dropped.
+      console.warn(`[shopify] webhook ${topic} registration errored on ${store.shopDomain}:`, err);
     }
   }
   return subscribed;
