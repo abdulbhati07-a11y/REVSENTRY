@@ -132,7 +132,7 @@ export const STATUS_LINE = [
 export const PRICING = [
   {
     name: 'STARTER',
-    price: 29,
+    price: 4,
     tagline: 'For new & growing stores',
     highlight: false,
     features: [
@@ -146,7 +146,7 @@ export const PRICING = [
   },
   {
     name: 'GROWTH',
-    price: 59,
+    price: 6,
     tagline: 'For scaling brands',
     highlight: true,
     features: [
