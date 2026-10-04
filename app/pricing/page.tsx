@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { env } from '@/lib/server/env';
 import { PRICING } from '@/lib/constants';
 import { SELF_SERVE_PLANS, normalizeCountry, type PlanKey, type Tier } from '@/lib/paddle';
+import { canonical } from '@/lib/seo';
 import PricingTiers from '@/components/pricing/PricingTiers';
 
 /**
@@ -42,6 +43,7 @@ export const metadata: Metadata = {
   title: 'REVSENTRY — Pricing',
   description:
     'Three plans for Shopify revenue monitoring — Starter, Growth and Scale — from a single store to unlimited. Every plan starts with a 7-day free trial.',
+  ...canonical('/pricing'),
 };
 
 export default function PricingPage() {

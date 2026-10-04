@@ -9,11 +9,13 @@ import { ScrollSection } from '@/components/motion/ScrollSection';
 import { SplitText } from '@/components/motion/SplitText';
 import { Magnetic } from '@/components/motion/Magnetic';
 import { HOW_IT_WORKS } from '@/lib/constants';
+import { canonical } from '@/lib/seo';
 
 export const metadata = {
   title: 'REVSENTRY — How it works',
   description:
     'How REVSENTRY watches your Shopify revenue: real-time drop detection, AI cause analysis, and instant Slack, email and SMS alerts.',
+  ...canonical('/how-it-works'),
 };
 
 const CAPABILITIES = [

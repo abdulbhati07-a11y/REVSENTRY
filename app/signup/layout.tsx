@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { canonical } from '@/lib/seo';
 
 /**
  * /signup — the account creation screen.
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
   title: 'REVSENTRY — Start your free trial',
   description:
     'Create your REVSENTRY account and connect your Shopify store. Every plan starts with a 7-day free trial — no charge during it, and cancel any time.',
+  ...canonical('/signup'),
 };
 
 export default function SignupLayout({ children }: { children: React.ReactNode }) {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LEGAL } from '@/lib/legal';
+import { canonical } from '@/lib/seo';
 import {
   LegalDoc,
   LegalSection,
@@ -11,6 +12,7 @@ import {
 export const metadata: Metadata = {
   title: `Terms of Service — ${LEGAL.product}`,
   description: `The terms governing your use of ${LEGAL.product}, a Shopify revenue-monitoring service operated by ${LEGAL.operator}.`,
+  ...canonical('/terms'),
 };
 
 const SECTIONS = [

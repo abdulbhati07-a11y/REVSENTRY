@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LEGAL } from '@/lib/legal';
+import { canonical } from '@/lib/seo';
 import {
   LegalDoc,
   LegalSection,
@@ -11,6 +12,7 @@ import {
 export const metadata: Metadata = {
   title: `Refund Policy — ${LEGAL.product}`,
   description: `How refunds and cancellations work for ${LEGAL.product}, and how to request one from Paddle as merchant of record.`,
+  ...canonical('/refunds'),
 };
 
 const SECTIONS = [

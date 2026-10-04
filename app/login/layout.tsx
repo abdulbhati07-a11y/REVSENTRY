@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { canonical } from '@/lib/seo';
 
 /**
  * /login — the sign-in screen.
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
   title: 'REVSENTRY — Sign in',
   description:
     'Sign in to REVSENTRY to see live revenue signals, recent alerts and the health of your connected Shopify stores.',
+  ...canonical('/login'),
 };
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {

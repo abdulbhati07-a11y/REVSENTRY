@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LEGAL } from '@/lib/legal';
+import { canonical } from '@/lib/seo';
 import {
   LegalDoc,
   LegalSection,
@@ -14,6 +15,7 @@ import {
 export const metadata: Metadata = {
   title: `Privacy Policy — ${LEGAL.product}`,
   description: `What ${LEGAL.product} collects, what it deliberately does not collect, and how long each thing is kept.`,
+  ...canonical('/privacy'),
 };
 
 const SECTIONS = [

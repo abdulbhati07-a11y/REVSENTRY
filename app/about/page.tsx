@@ -8,11 +8,13 @@ import { SplitText } from '@/components/motion/SplitText';
 import { Magnetic } from '@/components/motion/Magnetic';
 import { ScrollRail } from '@/components/motion/ScrollRail';
 import { BRAND, FOUNDER } from '@/lib/constants';
+import { canonical } from '@/lib/seo';
 
 export const metadata = {
   title: 'REVSENTRY — About',
   description:
     'REVSENTRY is built by Muhammad Abdullah Bhatti — a revenue watchdog for Shopify stores that catches drops the moment they start and explains why.',
+  ...canonical('/about'),
 };
 
 /**
