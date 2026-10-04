@@ -44,9 +44,11 @@ export function ProductDevice({ tier }: { tier: PerfTier }) {
     }
   });
 
-  // Matches --ink-900 (app/globals.css) and Environment's `room`, so the device
-  // still reads as the same material as the room it sits in — defined by the
-  // lighting rig rather than by a difference in base tone.
+  // Matches --ink-900 (app/globals.css) and Environment's `room`. Worth knowing
+  // that at this metalness almost none of that base colour survives as diffuse,
+  // and there is no environment map in the scene for it to reflect instead, so
+  // the body renders near black and reads mainly through the key/rim specular
+  // and the unlit `meshBasicMaterial` accents below.
   const metal = (
     <meshStandardMaterial color="#3B2115" roughness={0.34} metalness={0.92} envMapIntensity={0.6} />
   );

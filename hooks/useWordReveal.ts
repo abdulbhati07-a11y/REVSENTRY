@@ -29,7 +29,16 @@ export function useWordReveal<T extends HTMLElement = HTMLDivElement>(
       const words = el.querySelectorAll('.reveal-word-inner');
       gsap.fromTo(
         words,
-        { yPercent: 115 },
+        // `y: 0` is load-bearing, not redundant. `.reveal-word-inner` rests on a
+        // CSS `transform: translateY(110%)`, and GSAP reads a *computed*
+        // transform matrix — so that percentage reaches it as a PIXEL `y`
+        // (≈130px at this site's heading sizes) which it caches as the element's
+        // `y`. This tween only drives `yPercent`, so without pinning `y` the
+        // stale pixel offset is re-emitted every frame and each word settles
+        // ~110% below its own box, hidden by the `.reveal-word` mask. The
+        // reduced-motion branch below does not need this: it assigns
+        // `style.transform` wholesale, which clears the offset as a side effect.
+        { yPercent: 115, y: 0 },
         {
           yPercent: 0,
           duration: 1.1,

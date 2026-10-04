@@ -14,9 +14,13 @@ import * as THREE from 'three';
  *
  * `room` is the one that matters most: it is both the fog and the clear colour,
  * so if it ever drifts from the CSS canvas the hero shows a hard rectangle edge
- * where the WebGL viewport ends. The others are the room's own dark steps and
- * were lifted with it, by roughly the same amount the canvas moved off
- * near-black, so the composition keeps its original relationships.
+ * where the WebGL viewport ends.
+ *
+ * `floor` is not like the others. It is a metal (`metalness: 0.85`), and a metal
+ * shows its base colour only through what it reflects — with nothing in the
+ * scene to reflect, this value is close to inert and the floor renders near
+ * black. It has done so since the first commit, so that is the intended look
+ * rather than a defect; changing this colour alone will not move it.
  */
 export function Environment() {
   const keyLight = useRef<THREE.PointLight>(null);

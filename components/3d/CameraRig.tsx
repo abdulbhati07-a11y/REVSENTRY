@@ -42,6 +42,25 @@ const KEYFRAMES: Keyframe[] = [
   { t: 1.0, pos: [0.0, 0.0, 12.0], target: [0, 0, -2] },
 ];
 
+/**
+ * Hero framing offset, in world units.
+ *
+ * The hero copy column is a fixed ~480px wide, and the device is ~565px wide.
+ * At 1024px they cannot both fit (480 + 565 > 1024), so narrowing the copy can
+ * never be enough on its own: the device has to move.
+ *
+ * `px per world unit` is set by the viewport HEIGHT and the fov, not the width,
+ * so a FIXED world offset shifts the device by a fixed pixel amount. That makes
+ * one constant work at every width — it holds the device's left edge at the
+ * horizontal centre, giving the copy the whole left half and letting the device
+ * bleed off the right edge on narrow desktops, which suits the composition.
+ *
+ * It decays away over the first fifth of the scroll so the rest of the camera
+ * journey is untouched.
+ */
+const HERO_SHIFT = 1.8;
+const HERO_SHIFT_DECAY = 0.18;
+
 function sampleKeyframes(p: number, outPos: THREE.Vector3, outTarget: THREE.Vector3) {
   let a = KEYFRAMES[0];
   let b = KEYFRAMES[KEYFRAMES.length - 1];
@@ -91,6 +110,14 @@ export function CameraRig({
     if (mobile) {
       targetPos.current.x *= 0.5;
       targetPos.current.z = Math.max(targetPos.current.z, 5.5);
+    } else {
+      // Desktop: hold the hero shot's device to the right of the copy column.
+      // Subtracting from BOTH the eye and the look-at target translates the
+      // camera sideways rather than turning it, so the viewing angle (and the
+      // lighting on the device) is unchanged — only the framing moves.
+      const shift = HERO_SHIFT * (1 - smoothstep(0, HERO_SHIFT_DECAY, p));
+      targetPos.current.x -= shift;
+      lookTarget.current.x -= shift;
     }
 
     // Mouse parallax (skip on reduced motion / mobile).

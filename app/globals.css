@@ -12,29 +12,42 @@
      identity while resting easier on the eye. There is no light mode and no
      toggle: a single palette means one set of values to keep honest.
 
-     Every pair below is checked against the canvas it actually sits on:
-       body text      12.5:1      soft label   5.00:1
-       muted label     4.60:1     accent text  4.54:1
+     Every pair below is checked against the brightest thing it can sit on, not
+     against the flat canvas. That distinction is the whole point: the WebGL
+     scene is a FIXED backdrop behind every section, so text lands on the lit
+     device (~#4c281e) as often as on --ink-900. Checking only against the canvas
+     is how the first pass of this palette shipped text that read fine in the
+     contrast table and dim on the page.
+
+     Against the lit backdrop, the worst case each token can land on:
+       body text      10.9:1      soft body    5.80:1
+       muted label     4.92:1     accent text  4.82:1
        button label    5.12:1  (cream on the solid ember fill)
+
      The accent step is the delicate one. Dawn Red (#bc2632) is a mid-dark red
-     that reads at 4.62:1 on the old near-black; on the lifted canvas there is no
+     that read at 4.62:1 on the old near-black; on the lifted canvas there is no
      longer enough luminance gap in either direction, so the *text* accent moves
-     toward coral (#d17376, 4.54:1) — matching the 4.62 the site shipped before,
-     not a weaker standard. The solid ember fill is untouched, because its label
-     contrast depends only on the two fixed colours. */
+     toward coral — and, because the canvas move cost it more than the neutral
+     tokens, it is lifted further than the 4.62 the site shipped before. The
+     solid ember fill is untouched, because its label contrast depends only on
+     the two fixed colours. */
   --ink-900-rgb: 59 33 21;
   --ink-800-rgb: 72 47 35;
   --ink-700-rgb: 86 63 51;
   --ink-600-rgb: 103 81 70;
   --ink-500-rgb: 121 102 90;
   --bone-rgb: 242 235 224;
-  /* soft/mute hold their "soft/muted" character while clearing 4.5:1 on the
-     lifted canvas — they had to come up with it, since a lighter ground eats
-     the contrast a dark one gave them for free. */
-  --bone-soft-rgb: 162 147 136;
-  --bone-mute-rgb: 156 140 129;
+  /* soft/mute keep their "soft/muted" character while clearing 4.5:1 against
+     the lit backdrop. They had to come up twice over: once because the lifted
+     canvas eats the contrast a dark ground gave them for free, and once because
+     they are read against the 3D scene rather than the canvas. Soft in
+     particular was DARKENED in the first blend pass (#b3aaa0 -> #a29388) while
+     the canvas was being lightened, which cost it 7.99:1 -> 5.00:1; the value
+     below restores the margin it had before. */
+  --bone-soft-rgb: 188 171 158;
+  --bone-mute-rgb: 174 157 144;
   --ember-rgb: 188 38 50;
-  --ember-bright-rgb: 209 115 118;
+  --ember-bright-rgb: 232 128 131;
   --ember-deep-rgb: 142 32 48;
   /* The label colour for anything sitting ON an ember fill. Cream reads on Dawn
      Red at 5.1:1 and is the only one of our colours that does. */
@@ -109,6 +122,13 @@ body {
   overflow: hidden;
   vertical-align: top;
 }
+/* The resting hidden state is a CSS percentage on purpose — a script that never
+   runs leaves the words behind their mask rather than spilled across the page.
+   The catch is that it must be *unwound in kind*: GSAP reads the computed
+   transform matrix, so this percentage reaches it as a pixel `y` that survives
+   an animation of `yPercent` alone, and the word settles ~110% below its box
+   and stays clipped. Every tween that reveals these spans therefore pins
+   `y: 0` on its start state as well. */
 .reveal-word-inner {
   display: inline-block;
   transform: translateY(110%);

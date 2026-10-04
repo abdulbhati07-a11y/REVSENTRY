@@ -38,10 +38,10 @@ export function ProductScreen({ width, height }: { width: number; height: number
     // in step with the tokens in app/globals.css by hand: ember / ember-bright /
     // bone / bone-soft / bone-mute, on the --ink-900 canvas.
     const ember = '#BC2632';
-    const emberB = '#D17376';
+    const emberB = '#E88083';
     const bone = '#F2EBE0';
-    const soft = '#A29388';
-    const mute = '#9C8C81';
+    const soft = '#BCAB9E';
+    const mute = '#AE9D90';
 
     // background
     ctx.fillStyle = '#3B2115';

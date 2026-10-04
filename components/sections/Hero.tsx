@@ -42,12 +42,15 @@ export function Hero({ ready }: { ready: boolean }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // `.reveal-word-inner` is the one hidden state that still lives in CSS
       // (`transform: translateY(110%)` in globals.css, owned by the landing
-      // timelines), so it has to be unwound here. The fade targets are listed
-      // too as a belt-and-braces measure — the layout effect above leaves them
-      // untouched under reduced motion, so this is already a no-op for them.
+      // timelines), so it has to be unwound here — and unwinding it means
+      // clearing the pixel `y` that percentage parses into, not just
+      // `yPercent`, or the headline stays clipped by its mask. The fade targets
+      // are listed too as a belt-and-braces measure — the layout effect above
+      // leaves them untouched under reduced motion, so this is already a no-op
+      // for them.
       gsap.set(
         el.querySelectorAll('.reveal-word-inner, [data-hero-fade], [data-hero-label]'),
-        { yPercent: 0, opacity: 1 },
+        { yPercent: 0, y: 0, opacity: 1 },
       );
       return;
     }
@@ -61,7 +64,9 @@ export function Hero({ ready }: { ready: boolean }) {
       )
         .fromTo(
           el.querySelectorAll('.reveal-word-inner'),
-          { yPercent: 115 },
+          // `y: 0` clears the pixel offset GSAP parses from the CSS
+          // `translateY(110%)` resting state (see hooks/useWordReveal.ts).
+          { yPercent: 115, y: 0 },
           { yPercent: 0, duration: 1.2, ease: 'expo.out', stagger: 0.09 },
           '-=0.5',
         )
@@ -110,7 +115,7 @@ export function Hero({ ready }: { ready: boolean }) {
 
           <p
             data-hero-fade
-            className="mt-8 max-w-md text-base leading-relaxed text-bone-soft sm:text-lg"
+            className="mt-8 max-w-[min(28rem,40vw)] text-base leading-relaxed text-bone-soft sm:text-lg"
           >
             REVSENTRY watches your Shopify revenue, conversion, refunds and ad
             spend around the clock — detecting drops the moment they start and
