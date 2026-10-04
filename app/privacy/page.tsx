@@ -22,7 +22,7 @@ const SECTIONS = [
   { id: 'who', title: '1. Who is responsible' },
   { id: 'collect', title: '2. What we collect' },
   { id: 'not-collect', title: '3. What we do not collect' },
-  { id: 'cookies', title: '4. Cookies and local storage' },
+  { id: 'cookies', title: '4. Cookies' },
   { id: 'ip', title: '5. IP addresses and rate limiting' },
   { id: 'why', title: '6. Why we use it' },
   { id: 'sharing', title: '7. Who else sees it' },
@@ -118,7 +118,7 @@ export default function PrivacyPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection id="cookies" n="04" title="Cookies and local storage">
+      <LegalSection id="cookies" n="04" title="Cookies">
         <p>We set exactly one cookie:</p>
         <table className={tableClass}>
           <thead>
@@ -146,10 +146,11 @@ export default function PrivacyPage() {
           banner, because there is nothing optional to consent to.
         </p>
         <p>
-          We also store one value in your browser&rsquo;s local storage:{' '}
-          <code className="text-bone">revsentry-theme</code>, which remembers whether you chose the
-          light or dark appearance. It stays on your device, is never sent to us, and you can clear it
-          at any time from your browser settings.
+          That cookie is the only thing we place on your device. We set nothing in local storage,
+          session storage or IndexedDB, and we use no third-party analytics, advertising or tracking
+          scripts. If you have visited before and have an old appearance preference stored locally,
+          it is no longer read by the site and you can clear it from your browser settings at any
+          time.
         </p>
       </LegalSection>
 

@@ -44,8 +44,11 @@ export function ProductDevice({ tier }: { tier: PerfTier }) {
     }
   });
 
+  // Matches --ink-900 (app/globals.css) and Environment's `room`, so the device
+  // still reads as the same material as the room it sits in — defined by the
+  // lighting rig rather than by a difference in base tone.
   const metal = (
-    <meshStandardMaterial color="#211109" roughness={0.34} metalness={0.92} envMapIntensity={0.6} />
+    <meshStandardMaterial color="#3B2115" roughness={0.34} metalness={0.92} envMapIntensity={0.6} />
   );
 
   const smooth = tier !== 'low' ? 4 : 2;

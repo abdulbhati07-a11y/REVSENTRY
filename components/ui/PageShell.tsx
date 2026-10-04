@@ -22,7 +22,6 @@ import { Footer } from '@/components/sections/Footer';
 import { BRAND, NAV_LINKS } from '@/lib/constants';
 import { EASE } from '@/lib/animations';
 import { cn } from '@/lib/utils';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
@@ -152,7 +151,6 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
         </ul>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <ThemeToggle />
           <Magnetic strength={0.12}>
             <Link
               href="/signup"

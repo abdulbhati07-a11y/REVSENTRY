@@ -6,7 +6,6 @@ import { SmartLink } from '@/components/ui/SmartLink';
 import { Logo } from '@/components/ui/Logo';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { cn } from '@/lib/utils';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 /**
  * Fixed, transparent navigation that gains a subtle backdrop blur once the
@@ -58,7 +57,6 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <ThemeToggle />
           <SmartLink
             href="/signup"
             className="group inline-flex items-center gap-2 rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"

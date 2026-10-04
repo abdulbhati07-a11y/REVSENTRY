@@ -34,14 +34,17 @@ export function ProductScreen({ width, height }: { width: number; height: number
   useMemo(() => {
     const W = canvas.width;
     const H = canvas.height;
+    // The mock dashboard is painted with the site's own palette, so it is kept
+    // in step with the tokens in app/globals.css by hand: ember / ember-bright /
+    // bone / bone-soft / bone-mute, on the --ink-900 canvas.
     const ember = '#BC2632';
-    const emberB = '#D9525C';
+    const emberB = '#D17376';
     const bone = '#F2EBE0';
-    const soft = '#B3AAA0';
-    const mute = '#8A6A55';
+    const soft = '#A29388';
+    const mute = '#9C8C81';
 
     // background
-    ctx.fillStyle = '#211109';
+    ctx.fillStyle = '#3B2115';
     ctx.fillRect(0, 0, W, H);
     const grad = ctx.createRadialGradient(W * 0.7, H * 0.1, 0, W * 0.7, H * 0.1, W * 0.7);
     grad.addColorStop(0, 'rgba(188,38,50,0.06)');

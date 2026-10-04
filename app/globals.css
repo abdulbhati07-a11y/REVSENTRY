@@ -4,49 +4,41 @@
 
 :root {
   /* Colour tokens as space-separated RGB channels so Tailwind can layer its own
-     alpha on top (`bg-ink-900/50`, `border-bone/[0.06]`) AND so the whole
-     palette can be swapped per theme from one place. Dark is the default and
-     these values are the brand palette rendered for a dark ground: the ink ramp
-     is Chocolate Brown lifted off black, bone is Cream, ember is Dawn Red. The
-     light palette lives in the `[data-theme='light']` block below. */
-  --ink-900-rgb: 33 17 9;
-  --ink-800-rgb: 49 26 14;
-  --ink-700-rgb: 65 35 19;
-  --ink-600-rgb: 85 45 24;
-  --ink-500-rgb: 109 58 31;
-  --bone-rgb: 242 235 224;
-  /* soft/mute lifted a notch for legibility on the tiny uppercase labels they
-     tint — still clearly "soft/muted", comfortably past 4.5:1 on the canvas. */
-  --bone-soft-rgb: 179 170 160;
-  --bone-mute-rgb: 163 152 142;
-  --ember-rgb: 188 38 50;
-  --ember-bright-rgb: 217 82 92;
-  --ember-deep-rgb: 142 32 48;
-  /* The label colour for anything sitting ON an ember fill. Dawn Red is darker
-     than the orange it replaces, so neither ink nor bone reads on it in both
-     themes; Cream does (5.1:1), and it is the same in either theme. */
-  --ember-fg-rgb: 242 235 224;
-}
+     alpha on top (`bg-ink-900/50`, `border-bone/[0.06]`).
 
-/* ---------- Light theme ----------
-   Opt-in via the header toggle (persisted in localStorage, applied pre-paint by
-   the inline script in app/layout). The deep canvas becomes Cream, bone inverts
-   to Chocolate Brown for text — and stays the same token for the
-   hairline borders and tick-marks that use it at low alpha, so those simply
-   darken — and ember deepens to stay legible on a light ground. Every Tailwind
-   `ink/bone/ember` utility across the site, landing included, follows along. */
-:root[data-theme='light'] {
-  --ink-900-rgb: 242 235 224;
-  --ink-800-rgb: 248 244 238;
-  --ink-700-rgb: 234 224 212;
-  --ink-600-rgb: 226 214 201;
-  --ink-500-rgb: 219 203 189;
-  --bone-rgb: 109 58 31;
-  --bone-soft-rgb: 125 79 54;
-  --bone-mute-rgb: 138 97 74;
+     ONE THEME — a deliberate blend of the two that used to ship. The canvas is
+     Chocolate Brown lifted out of near-black (#3b2115, two steps up from the old
+     #211109) and the text is still Cream, so the site keeps its cinematic
+     identity while resting easier on the eye. There is no light mode and no
+     toggle: a single palette means one set of values to keep honest.
+
+     Every pair below is checked against the canvas it actually sits on:
+       body text      12.5:1      soft label   5.00:1
+       muted label     4.60:1     accent text  4.54:1
+       button label    5.12:1  (cream on the solid ember fill)
+     The accent step is the delicate one. Dawn Red (#bc2632) is a mid-dark red
+     that reads at 4.62:1 on the old near-black; on the lifted canvas there is no
+     longer enough luminance gap in either direction, so the *text* accent moves
+     toward coral (#d17376, 4.54:1) — matching the 4.62 the site shipped before,
+     not a weaker standard. The solid ember fill is untouched, because its label
+     contrast depends only on the two fixed colours. */
+  --ink-900-rgb: 59 33 21;
+  --ink-800-rgb: 72 47 35;
+  --ink-700-rgb: 86 63 51;
+  --ink-600-rgb: 103 81 70;
+  --ink-500-rgb: 121 102 90;
+  --bone-rgb: 242 235 224;
+  /* soft/mute hold their "soft/muted" character while clearing 4.5:1 on the
+     lifted canvas — they had to come up with it, since a lighter ground eats
+     the contrast a dark one gave them for free. */
+  --bone-soft-rgb: 162 147 136;
+  --bone-mute-rgb: 156 140 129;
   --ember-rgb: 188 38 50;
-  --ember-bright-rgb: 172 42 46;
-  --ember-deep-rgb: 152 47 41;
+  --ember-bright-rgb: 209 115 118;
+  --ember-deep-rgb: 142 32 48;
+  /* The label colour for anything sitting ON an ember fill. Cream reads on Dawn
+     Red at 5.1:1 and is the only one of our colours that does. */
+  --ember-fg-rgb: 242 235 224;
 }
 
 * {
@@ -80,7 +72,7 @@ body {
 }
 
 ::selection {
-  background: rgba(188, 38, 50, 0.28);
+  background: rgb(var(--ember-rgb) / 0.28);
   color: rgb(var(--bone-rgb));
 }
 
@@ -165,7 +157,7 @@ body {
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .hover-lift:hover {
     transform: translateY(-4px);
-    box-shadow: 0 24px 60px -32px rgba(188, 38, 50, 0.45);
+    box-shadow: 0 24px 60px -32px rgb(var(--ember-rgb) / 0.45);
   }
 }
 /* Diagonal ember sheen that sweeps once on hover. */
@@ -178,7 +170,7 @@ body {
   background: linear-gradient(
     115deg,
     transparent 35%,
-    rgba(217, 82, 92, 0.09) 50%,
+    rgb(var(--ember-bright-rgb) / 0.09) 50%,
     transparent 65%
   );
   transform: translateX(-60%);
@@ -193,19 +185,23 @@ body {
   }
 }
 
-/* ---------- Surfaces ---------- */
+/* ---------- Surfaces ----------
+   Derived from the ink/bone tokens rather than baked as literals, so the smoked
+   glass and its hairline follow the palette from one place. (They used to be
+   literals, which is why a second theme needed a second block of overrides for
+   them — that whole class of duplication is what the token form removes.) */
 .glass {
   background: linear-gradient(
     160deg,
-    rgba(49, 26, 14, 0.55),
-    rgba(33, 17, 9, 0.35)
+    rgb(var(--ink-800-rgb) / 0.55),
+    rgb(var(--ink-900-rgb) / 0.35)
   );
-  border: 1px solid rgba(242, 235, 224, 0.07);
+  border: 1px solid rgb(var(--bone-rgb) / 0.07);
   backdrop-filter: blur(14px) saturate(120%);
   -webkit-backdrop-filter: blur(14px) saturate(120%);
 }
 .glass-hair {
-  border: 1px solid rgba(242, 235, 224, 0.06);
+  border: 1px solid rgb(var(--bone-rgb) / 0.06);
 }
 
 .ember-line {
@@ -216,12 +212,12 @@ body {
     rgb(var(--ember-bright-rgb)) 60%,
     transparent
   );
-  box-shadow: 0 0 24px 2px rgba(188, 38, 50, 0.4);
+  box-shadow: 0 0 24px 2px rgb(var(--ember-rgb) / 0.4);
 }
 
 .ember-text {
   color: rgb(var(--ember-bright-rgb));
-  text-shadow: 0 0 24px rgba(188, 38, 50, 0.35);
+  text-shadow: 0 0 24px rgb(var(--ember-rgb) / 0.35);
 }
 
 .grid-hairlines {
@@ -248,7 +244,7 @@ body {
   background: radial-gradient(
     120% 100% at 50% 42%,
     transparent 55%,
-    rgba(33, 17, 9, 0.55) 100%
+    rgb(var(--ink-900-rgb) / 0.55) 100%
   );
 }
 
@@ -324,45 +320,6 @@ body {
   50% {
     transform: translate3d(-4%, -3%, 0) scale(1.12);
   }
-}
-
-/* ---------- Light-theme surface overrides ----------
-   The few surfaces whose colours are baked in (smoked glass, the edge vignette,
-   the film grain, the screen-blended aurora) rather than derived from tokens.
-   Each gets a light counterpart so the whole page — landing included — reads as
-   one coherent theme. Dark is untouched; these only apply under [data-theme]. */
-:root[data-theme='light'] .glass {
-  background: linear-gradient(
-    160deg,
-    rgba(248, 244, 238, 0.72),
-    rgba(242, 235, 224, 0.42)
-  );
-  border-color: rgba(109, 58, 31, 0.1);
-}
-:root[data-theme='light'] .glass-hair {
-  border-color: rgba(109, 58, 31, 0.08);
-}
-:root[data-theme='light'] .vignette {
-  background: radial-gradient(
-    120% 100% at 50% 42%,
-    transparent 58%,
-    rgba(109, 58, 31, 0.05) 100%
-  );
-}
-:root[data-theme='light'] .grain {
-  opacity: 0.025;
-}
-:root[data-theme='light'] .aurora-layer {
-  mix-blend-mode: multiply;
-  opacity: calc(var(--aurora-base, 0.5) * 0.4 + var(--aurora-v, 0) * 0.3);
-}
-/* SCENE 09's darkening scrim (the ink-900 canvas colour, scrubbed to 0.4
-   opacity) exists to deepen the deep-brown CTA against the dark canvas. On cream
-   a dark wash would only dirty the section, so the scrim is dropped in light
-   mode. The
-   reveal timeline still runs unchanged — it just animates a transparent layer. */
-:root[data-theme='light'] .cta-scrim {
-  background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

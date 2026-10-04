@@ -58,7 +58,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#211109',
+  /*
+    Matches --ink-900 in app/globals.css (#3b2115), so the mobile address bar
+    blends into the canvas. There is one theme, so this is a constant — it used
+    to be swapped at runtime by the theme toggle.
+  */
+  themeColor: '#3b2115',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -70,23 +75,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
       <body>
-        {/*
-          Applies the saved theme to <html> before first paint, so there's no
-          flash of the wrong palette on reload. Default is dark.
-          Kept as a raw inline script (not a component) so it runs
-          ahead of hydration; that's why <html> carries suppressHydrationWarning.
-          Also syncs <meta name="theme-color"> to the resolved theme so browser
-          chrome follows the toggle; the two colour literals below mirror
-          THEME_COLOR in lib/themeStore.ts and must stay in step.
-        */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "(function(){try{var t=localStorage.getItem('revsentry-theme');var d=(t==='light'||t==='dark')?t:'dark';document.documentElement.dataset.theme=d;var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.setAttribute('content',d==='light'?'#f2ebe0':'#211109');}catch(e){document.documentElement.dataset.theme='dark';}})();",
-          }}
-        />
         {/* Organization / WebSite / SoftwareApplication — see lib/seo.ts. */}
         <JsonLd data={siteGraph()} />
         {/*

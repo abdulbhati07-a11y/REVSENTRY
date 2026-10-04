@@ -34,7 +34,7 @@ const config: Config = {
           deep: 'rgb(var(--ember-deep-rgb) / <alpha-value>)',
           // Label colour for text sitting ON an ember fill.
           fg: 'rgb(var(--ember-fg-rgb) / <alpha-value>)',
-          glow: 'rgba(188,38,50,0.55)',
+          glow: 'rgb(var(--ember-rgb) / 0.55)',
         },
       },
       fontFamily: {

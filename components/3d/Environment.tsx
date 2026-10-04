@@ -3,26 +3,28 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useTheme } from '@/hooks/useTheme';
 
 /**
  * The dark futuristic room: fog, a subtly reflective floor, and the cinematic
  * lighting rig (warm key + rim + cool fill). Kept procedural and cheap.
+ *
+ * The values here are the WebGL half of the site palette, so they have to be
+ * real colours rather than the CSS variables the DOM uses — which means they
+ * must be kept in step with `--ink-900` in app/globals.css BY HAND.
+ *
+ * `room` is the one that matters most: it is both the fog and the clear colour,
+ * so if it ever drifts from the CSS canvas the hero shows a hard rectangle edge
+ * where the WebGL viewport ends. The others are the room's own dark steps and
+ * were lifted with it, by roughly the same amount the canvas moved off
+ * near-black, so the composition keeps its original relationships.
  */
 export function Environment() {
   const keyLight = useRef<THREE.PointLight>(null);
-  const theme = useTheme();
-  const light = theme === 'light';
 
-  // In light mode the room repaints as cream: the fog + clear colour lift to a
-  // bright neutral and the floor/ambient fill warm to match. The ember key and
-  // rim lights keep their rig exactly as it is — same positions, angles and
-  // intensities; only their colour follows the palette — so the signature that
-  // sculpts the device reads on either ground.
-  const room = light ? '#F2EBE0' : '#211109';
-  const floor = light ? '#E3D9CB' : '#2A1509';
-  const ambientColor = light ? '#D9C9B4' : '#3A1F10';
-  const ambientIntensity = light ? 0.42 : 0.12;
+  const room = '#3B2115'; // === --ink-900
+  const floor = '#4C2610';
+  const ambientColor = '#68381D';
+  const ambientIntensity = 0.12;
 
   useFrame((state) => {
     // Gentle flicker on the warm key light for a "living" volumetric feel.
@@ -37,7 +39,8 @@ export function Environment() {
       <fog attach="fog" args={[room, 6, 26]} />
       <color attach="background" args={[room]} />
 
-      {/* Ambient base — very low in the dark; lifted in light so paper reads */}
+      {/* Ambient base — very low, so the device is sculpted by the key/rim
+          lights rather than flattened by fill. */}
       <ambientLight intensity={ambientIntensity} color={ambientColor} />
 
       {/* Warm key light, upper-right, echoing the reference lighting */}
@@ -51,7 +54,7 @@ export function Environment() {
       />
 
       {/* Cool fill from the left to sculpt the device */}
-      <pointLight position={[-5, 1, 2]} intensity={4} distance={18} decay={2} color="#522C17" />
+      <pointLight position={[-5, 1, 2]} intensity={4} distance={18} decay={2} color="#944F29" />
 
       {/* Rim light from behind for edge definition */}
       <spotLight
