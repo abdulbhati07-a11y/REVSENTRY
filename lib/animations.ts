@@ -8,6 +8,13 @@ export const EASE = {
   expo: 'expo.out',
   smooth: 'power2.inOut',
   soft: 'sine.inOut',
+  /**
+   * Deliberately overshoots the resting value and settles back onto it. Used
+   * only on transforms and opacity, never on `filter` — a negative blur radius
+   * is invalid CSS, so an overshooting ease would blank the property for the
+   * frames it spends below zero.
+   */
+  pop: 'back.out(1.6)',
 } as const;
 
 /** Split a string into words wrapped in spans for masked reveals. */

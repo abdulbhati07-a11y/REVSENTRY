@@ -18,6 +18,7 @@ export type RevealVariant =
   | 'mask'
   | 'scale'
   | 'blur'
+  | 'pop'
   | 'slide-left'
   | 'slide-right'
   | 'depth'
@@ -64,6 +65,16 @@ export const VARIANTS: Record<RevealVariant, VariantSpec> = {
     from: { filter: 'blur(14px)', opacity: 0, scale: 1.02 },
     to: { filter: 'blur(0px)', opacity: 1, scale: 1, duration: 1.2, ease: EASE.cinematic },
     blurs: true,
+  },
+  /**
+   * A card arriving on its own: it grows into place and settles with a small
+   * overshoot, rather than sliding up. Pair it with `perChild` so neighbouring
+   * cards are not dragged into the same beat. No blur — `EASE.pop` overshoots,
+   * and a blur radius below zero is invalid CSS.
+   */
+  pop: {
+    from: { scale: 0.88, y: 34, opacity: 0 },
+    to: { scale: 1, y: 0, opacity: 1, duration: 0.9, ease: EASE.pop },
   },
   'slide-left': {
     from: { x: -56, opacity: 0 },

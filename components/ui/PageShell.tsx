@@ -235,7 +235,11 @@ export function PageHeading({
         <Reveal variant="rise" immediate delay={0.5}>
           <p
             className={cn(
-              'mt-6 max-w-md text-base leading-relaxed text-bone-soft',
+              // The landing hero's paragraph steps up to 18px above `sm`; the
+              // inner pages were stranded at 16px, which is the one measurable
+              // way their intro copy still read smaller than the page it is
+              // meant to match. Same step, same breakpoint.
+              'mt-6 max-w-md text-base leading-relaxed text-bone-soft sm:text-lg',
               centered && 'mx-auto',
             )}
           >

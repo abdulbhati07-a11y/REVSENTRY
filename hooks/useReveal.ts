@@ -32,6 +32,13 @@ export interface RevealOptions {
   immediate?: boolean;
   /** Re-run every time the element re-enters the viewport. */
   repeat?: boolean;
+  /**
+   * Give each target its own ScrollTrigger instead of one on the container, so
+   * a card still below the fold waits for its own arrival rather than riding in
+   * on the group's. Only meaningful when `childSelector` matches more than one
+   * node.
+   */
+  perChild?: boolean;
   /** Skip entirely (e.g. a page that owns its own timeline). */
   disabled?: boolean;
 }
@@ -59,6 +66,7 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>(
     childSelector,
     immediate = false,
     repeat = false,
+    perChild = false,
     disabled = false,
   } = opts;
 
@@ -88,8 +96,42 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>(
       to = withoutBlur(to);
     }
 
+    const toggleActions = repeat
+      ? 'play reverse play reverse'
+      : 'play none none none';
+    const each = perChild && !immediate && targets.length > 1;
+
+    // Read the row grouping off the layout before anything is transformed:
+    // `offsetTop` ignores transforms, a bounding rect does not, and `from` is
+    // about to scale and shift every one of these.
+    const seatsTaken = new Map<number, number>();
+    const seat = targets.map((t) => {
+      const top = (t as HTMLElement).offsetTop;
+      const taken = seatsTaken.get(top) ?? 0;
+      seatsTaken.set(top, taken + 1);
+      return taken;
+    });
+
     const ctx = gsap.context(() => {
       gsap.set(targets, from);
+
+      if (each) {
+        // One trigger per card, so a card below the fold waits for its own
+        // arrival instead of riding in on the container's. The stagger is spent
+        // *within a row*, not across the flat index: the rows enter at
+        // different moments anyway, so a flat index would only park the first
+        // card of row two behind the last card of row one and call that a delay.
+        targets.forEach((t, i) => {
+          gsap.to(t, {
+            ...to,
+            delay: delay + seat[i] * stagger,
+            clearProps: 'filter,clipPath',
+            scrollTrigger: { trigger: t, start, toggleActions },
+          });
+        });
+        return;
+      }
+
       gsap.to(targets, {
         ...to,
         delay,
@@ -98,22 +140,14 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>(
         clearProps: 'filter,clipPath',
         ...(immediate
           ? {}
-          : {
-              scrollTrigger: {
-                trigger: el,
-                start,
-                toggleActions: repeat
-                  ? 'play reverse play reverse'
-                  : 'play none none none',
-              },
-            }),
+          : { scrollTrigger: { trigger: el, start, toggleActions } }),
       });
     }, el);
 
     // `revert()` restores every inline style this context wrote and kills its
     // ScrollTriggers, so route changes cannot leave triggers piling up.
     return () => ctx.revert();
-  }, [variant, start, delay, stagger, childSelector, immediate, repeat, disabled]);
+  }, [variant, start, delay, stagger, childSelector, immediate, repeat, perChild, disabled]);
 
   return ref;
 }

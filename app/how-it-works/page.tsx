@@ -7,6 +7,7 @@ import { Reveal, RevealGroup } from '@/components/motion/Reveal';
 import { Parallax } from '@/components/motion/Parallax';
 import { ScrollSection } from '@/components/motion/ScrollSection';
 import { SplitText } from '@/components/motion/SplitText';
+import { ShineSweep } from '@/components/motion/ShineSweep';
 import { Magnetic } from '@/components/motion/Magnetic';
 import { HOW_IT_WORKS } from '@/lib/constants';
 import { canonical } from '@/lib/seo';
@@ -110,8 +111,13 @@ export default function HowItWorksPage() {
             </div>
           </div>
 
-          <RevealGroup variant="rise" stagger={0.15} className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {HOW_IT_WORKS.map((s) => (
+          <RevealGroup
+            variant="rise"
+            perChild
+            stagger={0.15}
+            className="grid grid-cols-1 gap-5 md:grid-cols-3"
+          >
+            {HOW_IT_WORKS.map((s, i) => (
               <GlassPanel
                 key={s.step}
                 data-step
@@ -121,6 +127,10 @@ export default function HowItWorksPage() {
                 sheen
                 className="group flex flex-col p-7 transition-[border-color,transform] duration-700 data-[active=true]:border-ember/30 data-[active=true]:-translate-y-2"
               >
+                {/* These three are frozen by the pin, so they cannot scrub
+                    against their own travel — the band runs off the section's
+                    progress instead, one card after another. */}
+                <ShineSweep mode="progress" phase={i * 0.22} />
                 <span className="display text-3xl text-ember-bright">{s.step}</span>
                 <span className="display mt-3 text-lg tracking-wider2 text-bone">{s.title}</span>
                 <p className="mt-2 text-sm leading-relaxed text-bone-soft">{s.body}</p>
@@ -147,8 +157,9 @@ export default function HowItWorksPage() {
           </Reveal>
 
           <RevealGroup
-            variant="blur"
-            stagger={0.09}
+            variant="pop"
+            perChild
+            stagger={0.11}
             className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
           >
             {CAPABILITIES.map(({ icon: Icon, title, body }) => (
@@ -160,6 +171,7 @@ export default function HowItWorksPage() {
                 sheen
                 className="group flex flex-col p-6"
               >
+                <ShineSweep />
                 <Icon
                   size={18}
                   className="text-ember-bright transition-transform duration-700 ease-cinematic group-hover:scale-110"

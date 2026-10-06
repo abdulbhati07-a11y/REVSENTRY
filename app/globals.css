@@ -205,6 +205,73 @@ body {
   }
 }
 
+/* ---------- Scroll-driven shine sweep (components/motion/ShineSweep) ----------
+   A band of light that crosses a card as the page *moves*, rather than on hover.
+   The opt-in family above answers the pointer; this one answers the scroll, which
+   is what gives a grid of otherwise identical panels its pulse.
+
+   Two ways in, because the site's two card families live in different worlds:
+
+     - A card in normal flow travels through the viewport, so its band is scrubbed
+       against that travel and reads `--shine` straight from JS.
+     - A card inside a PINNED section never travels at all — ScrollTrigger freezes
+       it in place for the whole pin, so there is no journey to scrub against. It
+       rides the section's own `--progress` instead (`.shine-sweep-progress`
+       below, fed by `exposeProgress` on ScrollSection).
+
+   Either way the band is parked off the left edge at rest, so it is invisible
+   without ever being *hidden* — a script that never runs leaves the card exactly
+   as it renders today. It is blended with `screen` and painted over the card's
+   content, which means it can only ever add light: it never dims or masks a
+   glyph it passes over. */
+.shine-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.shine-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    115deg,
+    transparent 43%,
+    rgb(var(--ember-bright-rgb) / 0.17) 49%,
+    rgb(var(--bone-rgb) / 0.09) 52%,
+    transparent 58%
+  );
+  /* 0 -> -135% (off the left edge), 1 -> +135% (off the right). */
+  transform: translate3d(calc(-135% + var(--shine, 0) * 270%), 0, 0);
+  /* The band is faded in and back out over its travel, so it reads as a discrete
+     pass rather than a smudge parked somewhere on the card for the whole scroll
+     — with nine cards on this page, nine permanent washes is just haze.
+     `min(p, 1 - p) * 2.6` is the triangle 0 -> 1 -> 0, flattened into a plateau
+     in the middle by the clamp, so the band is at full strength for the central
+     ~60% of its run and gone at both ends.
+
+     It rides the ::after rather than .shine-sweep on purpose: opacity on an
+     ancestor would make that ancestor a stacking context and cut the `screen`
+     blend off from the card it is meant to light. On the blending element
+     itself the order is blend-then-fade, which is what we want. */
+  opacity: clamp(0, calc(min(var(--shine, 0), calc(1 - var(--shine, 0))) * 2.6), 1);
+  will-change: transform, opacity;
+}
+/* Pinned cards. `--shine-phase` is set per card by ShineSweep's `phase` prop, so
+   the three step cards cross one after another instead of in lockstep. The window
+   opens a little way into the pin so the band is not already mid-card the instant
+   the section locks. Missing `--progress` (reduced motion, where ScrollSection
+   never binds) resolves to 0, which resolves to "parked". */
+.shine-sweep-progress {
+  --shine: clamp(
+    0,
+    calc((var(--progress, 0) - 0.06 - var(--shine-phase, 0)) * 3),
+    1
+  );
+}
+
 /* ---------- Surfaces ----------
    Derived from the ink/bone tokens rather than baked as literals, so the smoked
    glass and its hairline follow the palette from one place. (They used to be
