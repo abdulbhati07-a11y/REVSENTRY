@@ -2,15 +2,18 @@ import Link from 'next/link';
 import { PageShell } from '@/components/ui/PageShell';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { Reveal } from '@/components/motion/Reveal';
+import { SplitText } from '@/components/motion/SplitText';
 import { LEGAL } from '@/lib/legal';
 
 /**
  * Shared chrome for the legal documents (Terms, Privacy, Refunds).
  *
- * These pages deliberately use a calmer header than the marketing pages: a
- * poster-sized animated title is right for a landing page and wrong for a
- * document someone is trying to read. The palette, type and chrome are
- * unchanged — only the scale and the motion are dialled back.
+ * These pages deliberately use a calmer header than the marketing pages: the
+ * title is set at document scale rather than poster scale, and everything
+ * around it is back at the restrained cadence. The title itself is the one
+ * exception - it drops in like every other page's, because the drop is what
+ * marks a page arriving and leaving these three out gave the site two
+ * different entrances.
  *
  * The contents list is a real in-page nav with anchor links, so the documents
  * stay navigable without JavaScript and remain readable when printed.
@@ -47,9 +50,9 @@ export function LegalDoc({
             </TechnicalLabel>
           </Reveal>
 
-          <Reveal variant="rise" immediate delay={0.1}>
-            <h1 className="display text-4xl leading-[1.05] text-bone sm:text-5xl">{title}</h1>
-          </Reveal>
+          <h1 className="display text-4xl leading-[1.05] text-bone sm:text-5xl">
+            <SplitText text={title} by="word" immediate delay={0.1} drop />
+          </h1>
 
           <Reveal variant="fade" immediate delay={0.2}>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-bone-soft">{summary}</p>

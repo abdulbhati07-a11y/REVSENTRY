@@ -177,7 +177,9 @@ export default function HowItWorksPage() {
                   className="text-ember-bright transition-transform duration-700 ease-cinematic group-hover:scale-110"
                 />
                 <span className="display mt-4 text-sm tracking-wider2 text-bone">{title}</span>
-                <p className="mt-2 text-sm leading-relaxed text-bone-soft">{body}</p>
+                {/* Body copy at the landing page's section-prose step (16px), not
+                    the 14px these cards were stranded on. */}
+                <p className="mt-2 text-base leading-relaxed text-bone-soft">{body}</p>
               </GlassPanel>
             ))}
           </RevealGroup>
