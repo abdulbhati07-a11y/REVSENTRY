@@ -117,7 +117,7 @@ export default function AppPage() {
               <ArrowLeft size={14} /> Back to site
             </Link>
             <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">
-              <SplitText text={storeName} immediate delay={0.2} />
+              <SplitText text={storeName} immediate delay={0.2} drop />
             </h1>
             <div className="mt-3 flex items-center gap-4">
               <TechnicalLabel dot className="text-ember-bright">

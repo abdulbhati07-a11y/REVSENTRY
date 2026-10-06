@@ -77,7 +77,7 @@ export default function AlertsPage() {
         </Link>
 
         <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">
-          <SplitText text="Alert History" immediate delay={0.18} />
+          <SplitText text="Alert History" immediate delay={0.18} drop />
         </h1>
         <Reveal variant="fade" immediate delay={0.5}>
           <TechnicalLabel dot className="mt-3 text-ember-bright">

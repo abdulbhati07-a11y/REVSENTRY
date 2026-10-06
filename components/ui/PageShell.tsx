@@ -196,8 +196,8 @@ function ReadProgress() {
 
 /**
  * Shared page-intro heading block. Now cinematic: the eyebrow fades up, the
- * title rises word-by-word from behind a mask, and the subtitle follows a beat
- * later - the landing hero's cadence, at page scale.
+ * title drops word-by-word from above its mask and bounces to rest, and the
+ * subtitle follows a beat later - the landing hero's cadence, at page scale.
  */
 export function PageHeading({
   eyebrow,
@@ -228,7 +228,7 @@ export function PageHeading({
       </Reveal>
 
       <h1 className="display text-huge leading-[0.95] text-bone">
-        <SplitText text={title} by={splitBy} immediate delay={0.28} />
+        <SplitText text={title} by={splitBy} immediate delay={0.28} drop />
       </h1>
 
       {subtitle && (

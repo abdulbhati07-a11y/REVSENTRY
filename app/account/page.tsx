@@ -126,7 +126,7 @@ export default function AccountPage() {
         </Link>
 
         <h1 className="display text-4xl leading-tight text-bone sm:text-5xl">
-          <SplitText text="Account" immediate delay={0.18} />
+          <SplitText text="Account" immediate delay={0.18} drop />
         </h1>
         <Reveal variant="fade" immediate delay={0.45}>
           <TechnicalLabel dot className="mt-3 text-ember-bright">

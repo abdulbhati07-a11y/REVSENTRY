@@ -15,6 +15,14 @@ export const EASE = {
    * frames it spends below zero.
    */
   pop: 'back.out(1.6)',
+  /**
+   * Falls in from above, lands, and bounces to a stop. The one ease here that
+   * is safe inside a masked reveal: it climbs toward its target from below and
+   * never passes it, whereas `pop` and `elastic` both travel *past* the resting
+   * value — and in a mask, "past" means below the clip box, which shears the
+   * bottom off every glyph for the frames it spends down there.
+   */
+  drop: 'bounce.out',
 } as const;
 
 /** Split a string into words wrapped in spans for masked reveals. */

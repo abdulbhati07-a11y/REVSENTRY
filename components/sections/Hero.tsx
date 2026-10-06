@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
+import { EASE } from '@/lib/animations';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { BRAND } from '@/lib/constants';
 import { MagneticButton } from '@/components/ui/MagneticButton';
@@ -66,8 +67,15 @@ export function Hero({ ready }: { ready: boolean }) {
           el.querySelectorAll('.reveal-word-inner'),
           // `y: 0` clears the pixel offset GSAP parses from the CSS
           // `translateY(110%)` resting state (see hooks/useWordReveal.ts).
-          { yPercent: 115, y: 0 },
-          { yPercent: 0, duration: 1.2, ease: 'expo.out', stagger: 0.09 },
+          //
+          // That CSS state parks the words *below* the mask; this tween now
+          // starts them *above* it and drops them in. The two disagree for the
+          // instant between first paint and `ready`, which is harmless only
+          // because the Preloader is opaque over the hero for that whole
+          // window - the words change sides behind it, unseen. `y: 0` is what
+          // makes the tween's own start state authoritative either way.
+          { yPercent: -115, y: 0 },
+          { yPercent: 0, duration: 1.2, ease: EASE.drop, stagger: 0.09 },
           '-=0.5',
         )
         .fromTo(

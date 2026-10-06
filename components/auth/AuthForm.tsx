@@ -74,6 +74,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             by="line"
             immediate
             delay={0.55}
+            drop
           />
         </h1>
 
