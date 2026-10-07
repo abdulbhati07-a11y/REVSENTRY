@@ -9,6 +9,7 @@ import { Reveal, RevealGroup } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/motion/SplitText';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { cn } from '@/lib/utils';
 
 type Account = {
@@ -34,6 +35,7 @@ type Account = {
  */
 export default function AccountPage() {
   const router = useRouter();
+  const { setUser } = useAuth();
   const [acct, setAcct] = useState<Account | null>(null);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -110,6 +112,11 @@ export default function AccountPage() {
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    // Clear it here as well as on the server. `router.refresh()` re-runs the
+    // server components but does not unmount the provider, so without this the
+    // nav would carry the old user across to the landing page and show
+    // DASHBOARD to someone who has just signed out.
+    setUser(null);
     router.push('/');
     router.refresh();
   }
@@ -285,7 +292,7 @@ export default function AccountPage() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1" data-reveal-child>
-      <span className="tech-label text-[0.5rem] text-bone-mute">{label}</span>
+      <span className="tech-label text-bone-mute">{label}</span>
       <span className="text-sm text-bone">{value}</span>
     </div>
   );

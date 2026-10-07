@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { NAV_LINKS, BRAND } from '@/lib/constants';
-import { isCurrentPath } from '@/lib/nav';
+import { BRAND } from '@/lib/constants';
+import { isCurrentPath, navLinksFor } from '@/lib/nav';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { MobileNav } from '@/components/ui/MobileNav';
 import { Logo } from '@/components/ui/Logo';
@@ -17,6 +18,7 @@ import { useScrollProgress } from '@/hooks/useScrollProgress';
 export function Navbar() {
   const progress = useScrollProgress();
   const pathname = usePathname();
+  const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const raf = useRef(0);
 
@@ -50,7 +52,7 @@ export function Navbar() {
           </SmartLink>
 
           <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
-            {NAV_LINKS.map((link) => {
+            {navLinksFor(Boolean(user)).map((link) => {
               const current = isCurrentPath(pathname, link.href);
               return (
                 <li key={link.label}>

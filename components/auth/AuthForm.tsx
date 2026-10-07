@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { Reveal, RevealGroup } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/motion/SplitText';
 import { cn } from '@/lib/utils';
@@ -23,6 +24,7 @@ type Mode = 'login' | 'signup';
 export function AuthForm({ mode }: { mode: Mode }) {
   const isSignup = mode === 'signup';
   const router = useRouter();
+  const { setUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +53,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setLoading(false);
         return;
       }
+      // Both routes answer with the same `{ user }` the session probe returns,
+      // so the nav can adopt it directly instead of asking again — the visitor
+      // sees DASHBOARD the moment the login lands, with no second round trip
+      // and no window where the link still reads LOGIN.
+      setUser(data.user ?? null);
       router.push('/app');
       router.refresh();
     } catch {
@@ -96,10 +103,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
               />
             )}
             <Field label="EMAIL" name="email" type="email" placeholder="you@store.com" required />
-            <Field
+            <PasswordField
               label="PASSWORD"
               name="password"
-              type="password"
               placeholder="••••••••••"
               required
               minLength={isSignup ? 8 : undefined}
@@ -170,21 +176,65 @@ export function AuthForm({ mode }: { mode: Mode }) {
   );
 }
 
+/**
+ * `trailing` is an optional control pinned inside the field's right edge. The
+ * input keeps its own box — the wrapper is only there to give that control
+ * something to be absolute against — so a field without one renders exactly the
+ * markup it always did, just one element deeper.
+ */
 function Field({
   label,
+  trailing,
   ...props
-}: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; trailing?: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label data-reveal-child className="flex flex-col gap-2">
       <span className="tech-label text-bone-mute">{label}</span>
-      <input
-        {...props}
-        className={cn(
-          'h-11 rounded-md border border-bone/10 bg-bone/[0.02] px-3.5 text-sm text-bone',
-          'placeholder:text-bone-mute outline-none transition-colors',
-          'focus:border-ember/50 focus:bg-bone/[0.03]',
-        )}
-      />
+      <span className="relative flex items-center">
+        <input
+          {...props}
+          className={cn(
+            'h-11 w-full rounded-md border border-bone/10 bg-bone/[0.02] px-3.5 text-sm text-bone',
+            'placeholder:text-bone-mute outline-none transition-colors',
+            'focus:border-ember/50 focus:bg-bone/[0.03]',
+            // Room for the toggle, so a long password never runs underneath it.
+            trailing ? 'pr-11' : undefined,
+          )}
+        />
+        {trailing}
+      </span>
     </label>
+  );
+}
+
+/**
+ * The password field, with a reveal toggle.
+ *
+ * The button is `type="button"` — inside a form, the default is `submit`, and
+ * without it every tap on the eye would try to sign you in. `aria-pressed`
+ * carries the state for assistive tech, and the field's own `type` is the only
+ * thing that changes: the value, the name and the autofill behaviour are
+ * untouched, so a password manager still sees the password field it expects.
+ */
+function PasswordField(props: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const [revealed, setRevealed] = useState(false);
+
+  return (
+    <Field
+      {...props}
+      type={revealed ? 'text' : 'password'}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setRevealed((v) => !v)}
+          aria-pressed={revealed}
+          aria-label={revealed ? 'Hide password' : 'Show password'}
+          data-cursor="expand"
+          className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-bone-mute transition-colors hover:text-bone"
+        >
+          {revealed ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+        </button>
+      }
+    />
   );
 }

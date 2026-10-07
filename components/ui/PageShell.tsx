@@ -20,8 +20,9 @@ import { Reveal } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/motion/SplitText';
 import { CinematicBackgrounds } from '@/components/motion/CinematicBackgrounds';
 import { Footer } from '@/components/sections/Footer';
-import { BRAND, NAV_LINKS } from '@/lib/constants';
-import { isCurrentPath } from '@/lib/nav';
+import { BRAND } from '@/lib/constants';
+import { isCurrentPath, navLinksFor } from '@/lib/nav';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { EASE } from '@/lib/animations';
 import { cn } from '@/lib/utils';
 
@@ -128,6 +129,7 @@ export function PageShell({
 /** Fixed header: brand, centre nav, CTA, and the read-progress hairline. */
 function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) {
   const pathname = usePathname();
+  const { user } = useAuth();
 
   return (
     /* The header carries no padding of its own so the scrim behind the capsule
@@ -153,7 +155,7 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
           </Link>
 
           <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
-            {NAV_LINKS.map((link) => {
+            {navLinksFor(Boolean(user)).map((link) => {
               const current = isCurrentPath(pathname, link.href);
               return (
                 <li key={link.label}>

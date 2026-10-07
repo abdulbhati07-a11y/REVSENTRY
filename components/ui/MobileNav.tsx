@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
-import { NAV_LINKS } from '@/lib/constants';
-import { isCurrentPath } from '@/lib/nav';
+import { isCurrentPath, navLinksFor } from '@/lib/nav';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
@@ -32,6 +32,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 export function MobileNav() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const { user } = useAuth();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -79,7 +80,7 @@ export function MobileNav() {
           order while it is shut. */}
       <div id="mobile-nav" data-open={open ? 'true' : 'false'} className="nav-menu">
         <ul className="flex flex-col">
-          {NAV_LINKS.map((link) => {
+          {navLinksFor(Boolean(user)).map((link) => {
             const current = isCurrentPath(pathname, link.href);
             return (
               <li key={link.label}>

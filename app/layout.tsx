@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk, Inter } from 'next/font/google';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { AuthProvider } from '@/components/auth/AuthProvider';
 import { SITE_URL } from '@/lib/siteUrl';
 import { SITE_TITLE, SITE_DESCRIPTION, siteGraph } from '@/lib/seo';
 import './globals.css';
@@ -107,7 +108,15 @@ export default function RootLayout({
           the one piece of chrome that has to outlast the page it is unveiling.
         */}
         <PageTransition />
-        {children}
+        {/*
+          Also above the route tree, and for the same reason: the session has to
+          outlast a client-side navigation, or the nav would fall back to LOGIN
+          every time the visitor moved between pages. `children` stays a server
+          component — passing it through a client provider does not pull it into
+          the client bundle, and nothing here reads the cookie, so no route is
+          opted into dynamic rendering.
+        */}
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

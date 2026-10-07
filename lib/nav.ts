@@ -7,6 +7,28 @@
  * out three times.
  */
 
+import { NAV_LINKS } from '@/lib/constants';
+
+/**
+ * The nav as it should read for whoever is looking at it.
+ *
+ * LOGIN is the one entry that is not a fixed destination. A signed-in visitor
+ * should be offered the way back into the product, not the way into a form they
+ * have already filled in. The footer keeps the static `NAV_LINKS` — it is a
+ * site map, and a site map of what the site contains does not change per
+ * reader — but the nav is a set of things offered to *you*.
+ *
+ * Returned as plain objects rather than the `as const` originals so the two
+ * branches share one type; the caller only ever reads `label` and `href`.
+ */
+export function navLinksFor(signedIn: boolean): { label: string; href: string }[] {
+  return NAV_LINKS.map((l) =>
+    signedIn && l.href === '/login'
+      ? { label: 'DASHBOARD', href: '/app' }
+      : { label: l.label, href: l.href },
+  );
+}
+
 /**
  * The route part of a nav href, with any `#hash` dropped.
  *
