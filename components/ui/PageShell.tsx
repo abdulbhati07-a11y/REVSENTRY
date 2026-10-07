@@ -66,12 +66,15 @@ export function PageShell({
     }
 
     // Condense past the first bit of scroll. A data attribute rather than React
-    // state, so scrolling never re-renders the tree.
+    // state, so scrolling never re-renders the tree. It lands on the pill, not
+    // the header, because the header is now only an inset wrapper — the surface
+    // that has to thicken is the capsule inside it.
+    const pill = el.querySelector<HTMLElement>('.nav-pill');
     const st = ScrollTrigger.create({
       start: 'top -48',
       end: 'max',
       onToggle: (self) => {
-        el.dataset.scrolled = self.isActive ? 'true' : 'false';
+        if (pill) pill.dataset.scrolled = self.isActive ? 'true' : 'false';
       },
     });
 
@@ -90,7 +93,7 @@ export function PageShell({
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(90% 60% at 70% 12%, rgba(188,38,50,0.06), transparent 60%)',
+            'radial-gradient(90% 60% at 70% 12%, rgb(var(--ember-rgb) / 0.06), transparent 60%)',
         }}
         aria-hidden
       />
@@ -114,16 +117,16 @@ export function PageShell({
 /** Fixed header: brand, centre nav, CTA, and the read-progress hairline. */
 function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) {
   return (
+    /* The capsule's inset lives on the header, and the padding is sized so the
+       pill's lower edge lands inside the 64px `main` already reserves below it. */
     <header
       ref={headerRef}
-      data-scrolled="false"
-      className={cn(
-        'fixed inset-x-0 top-0 z-50 border-b border-bone/5 bg-ink-900/50 backdrop-blur-md',
-        'transition-colors duration-700 ease-cinematic',
-        'data-[scrolled=true]:border-bone/[0.09] data-[scrolled=true]:bg-ink-900/80',
-      )}
+      className="fixed inset-x-0 top-0 z-50 px-4 pt-2.5 sm:px-6 md:pt-3"
     >
-      <nav className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8 md:h-20">
+      <nav
+        data-scrolled="false"
+        className="nav-pill mx-auto flex h-14 max-w-[1600px] items-center justify-between pl-5 pr-2 sm:pl-6 sm:pr-2.5 md:h-16"
+      >
         <Link
           href="/"
           className="group display relative flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
@@ -168,9 +171,13 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
             </Link>
           </Magnetic>
         </div>
-      </nav>
 
-      <ReadProgress />
+        {/* Inside the capsule rather than welded under a full-width bar: with no
+            straight edge left to sit on, a full-bleed hairline would float in
+            space below the pill. It is inset past the end caps so it runs along
+            the flat part of the curve instead of being cut by it. */}
+        <ReadProgress />
+      </nav>
     </header>
   );
 }
@@ -182,12 +189,15 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
 function ReadProgress() {
   const progress = useScrollProgress();
   return (
-    <div className="absolute inset-x-0 bottom-0 h-px overflow-hidden" aria-hidden>
+    <div
+      className="pointer-events-none absolute inset-x-10 bottom-0 h-px overflow-hidden"
+      aria-hidden
+    >
       <div
         className="h-full origin-left bg-gradient-to-r from-ember to-ember-bright"
         style={{
           transform: `scaleX(${progress})`,
-          boxShadow: progress > 0.01 ? '0 0 10px rgba(188,38,50,0.7)' : 'none',
+          boxShadow: progress > 0.01 ? '0 0 10px rgb(var(--ember-rgb) / 0.7)' : 'none',
         }}
       />
     </div>

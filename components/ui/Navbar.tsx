@@ -5,11 +5,11 @@ import { NAV_LINKS, BRAND } from '@/lib/constants';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { Logo } from '@/components/ui/Logo';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
-import { cn } from '@/lib/utils';
 
 /**
- * Fixed, transparent navigation that gains a subtle backdrop blur once the
- * visitor scrolls past the hero. Minimal by design.
+ * Fixed navigation that floats free of the top edge as a glass capsule. It is
+ * translucent from the first frame and thickens once the visitor scrolls past
+ * the hero — see `.nav-pill` in app/globals.css for the surface itself.
  */
 export function Navbar() {
   const progress = useScrollProgress();
@@ -24,15 +24,14 @@ export function Navbar() {
   }, [progress]);
 
   return (
-    <header
-      className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-all duration-500',
-        scrolled
-          ? 'border-b border-bone/5 bg-ink-900/50 backdrop-blur-md'
-          : 'border-b border-transparent bg-transparent',
-      )}
-    >
-      <nav className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-5 sm:px-8 md:h-20">
+    /* The capsule's inset lives on the header rather than the nav: the padding
+       here is what lifts the pill off the viewport edges, and it is sized so the
+       pill's lower edge lands on the 64px the hero already clears. */
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-2.5 sm:px-6 md:pt-3">
+      <nav
+        data-scrolled={scrolled ? 'true' : 'false'}
+        className="nav-pill mx-auto flex h-14 max-w-[1600px] items-center justify-between pl-5 pr-2 sm:pl-6 sm:pr-2.5 md:h-16"
+      >
         <SmartLink
           href="/#hero"
           className="display flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
