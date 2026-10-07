@@ -26,11 +26,18 @@ export const NAV_LINKS = [
 /**
  * Real, working destinations for the footer CONNECT column.
  * Only links that actually resolve live here — no placeholder "#" anchors.
+ *
+ * CONTACT and SUPPORT point at the site's own pages rather than straight at the
+ * mailbox. Both of those pages lead with the address anyway, but they also carry
+ * what a bare `mailto:` cannot: what each channel is actually for, what to put
+ * in a report, and the operator details the legal documents already publish. The
+ * name stays as-is because lib/seo.ts reads the GITHUB entry out of this same
+ * list for the Organization node's `sameAs`.
  */
 export const SOCIAL_LINKS = [
   { label: 'GITHUB', href: 'https://github.com/abdulbhati07-a11y/REVSENTRY' },
-  { label: 'CONTACT', href: 'mailto:support@revsentry.org' },
-  { label: 'SUPPORT', href: 'mailto:support@revsentry.org' },
+  { label: 'CONTACT', href: '/contact' },
+  { label: 'SUPPORT', href: '/support' },
 ] as const;
 
 /** Founder / company details surfaced on /about. */

@@ -58,19 +58,31 @@ export function Footer({ reveal = false }: { reveal?: boolean }) {
         <div data-reveal-child>
           <TechnicalLabel className="text-bone-mute">CONNECT</TechnicalLabel>
           <ul className="mt-4 flex flex-col gap-2">
-            {SOCIAL_LINKS.map((l) => (
-              <li key={l.label}>
-                <a
-                  href={l.href}
-                  target={l.href.startsWith('http') ? '_blank' : undefined}
-                  rel={l.href.startsWith('http') ? 'noreferrer noopener' : undefined}
-                  className="text-sm text-bone-soft transition-colors hover:text-bone"
-                  data-cursor="expand"
-                >
-                  {l.label}
-                </a>
-              </li>
-            ))}
+            {SOCIAL_LINKS.map((l) => {
+              // Internal destinations route through SmartLink so they navigate
+              // client-side like every other link on the site; external ones stay
+              // a plain anchor with the tab-nabbing rel.
+              const cls = 'text-sm text-bone-soft transition-colors hover:text-bone';
+              return (
+                <li key={l.label}>
+                  {l.href.startsWith('http') ? (
+                    <a
+                      href={l.href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className={cls}
+                      data-cursor="expand"
+                    >
+                      {l.label}
+                    </a>
+                  ) : (
+                    <SmartLink href={l.href} className={cls} data-cursor="expand">
+                      {l.label}
+                    </SmartLink>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
 

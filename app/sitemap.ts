@@ -22,6 +22,8 @@ const PAGES = [
   '/how-it-works',
   '/pricing',
   '/about',
+  '/contact',
+  '/support',
   '/signup',
   '/login',
   '/terms',
