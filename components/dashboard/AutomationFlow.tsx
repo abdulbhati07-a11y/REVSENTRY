@@ -17,6 +17,13 @@ gsap.registerPlugin(ScrollTrigger);
  * content). There the scroll trigger could never complete its range, leaving
  * stages parked at the unlit 55% opacity — so those callers render the pipeline
  * already lit. The landing timeline is untouched.
+ *
+ * The row layout starts at `lg`, not `md`. Five stages and four connectors need
+ * about 850px once each stage box has to hold its own label, and `md` only hands
+ * them 704 — at which the flex children's `min-width: auto` stops them shrinking
+ * below their min-content width and the row spills 120px past the section, where
+ * the body's `overflow-x: hidden` silently clips it. `lg` is the first breakpoint
+ * with room, so 768–1023 keeps the stacked column it always had, unclipped.
  */
 export function AutomationFlow({
   vertical = false,
@@ -78,13 +85,13 @@ export function AutomationFlow({
       ref={rootRef}
       className={cn(
         'flex w-full',
-        vertical ? 'flex-col gap-0' : 'flex-col gap-4 md:flex-row md:items-stretch',
+        vertical ? 'flex-col gap-0' : 'flex-col gap-4 lg:flex-row lg:items-stretch',
       )}
     >
       {AUTOMATION_FLOW.map((stage, i) => (
         <div
           key={stage.key}
-          className={cn('flex', vertical ? 'flex-col' : 'flex-1 flex-col md:flex-row md:items-center')}
+          className={cn('flex', vertical ? 'flex-col' : 'flex-1 flex-col lg:flex-row lg:items-center')}
         >
           <div
             data-stage
@@ -117,7 +124,7 @@ export function AutomationFlow({
             <div
               className={cn(
                 'flex items-center justify-center',
-                vertical ? 'h-6 w-full' : 'h-6 w-full md:h-auto md:w-8',
+                vertical ? 'h-6 w-full' : 'h-6 w-full lg:h-auto lg:w-8',
               )}
             >
               <span

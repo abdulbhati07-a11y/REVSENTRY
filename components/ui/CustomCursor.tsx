@@ -27,10 +27,27 @@ export function CustomCursor() {
     let raf = 0;
     let expanded = false;
 
+    // Neither element has a position until the pointer reports one. The tick
+    // below parks the ring at the viewport centre, but the dot is only ever
+    // moved by `mousemove` — so before the visitor moved the mouse it sat at
+    // (0,0), a lone ember dot in the top-left corner of every page. Both stay
+    // hidden until there is a real position to draw them at.
+    let appeared = false;
+    dot.style.opacity = '0';
+    ring.style.opacity = '0';
+
+    const show = () => {
+      if (appeared) return;
+      appeared = true;
+      dot.style.opacity = '1';
+      ring.style.opacity = '1';
+    };
+
     const onMove = (e: MouseEvent) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
       dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
+      show();
 
       const target = e.target as HTMLElement | null;
       const interactive =
@@ -53,13 +70,20 @@ export function CustomCursor() {
       raf = requestAnimationFrame(tick);
     };
 
-    const onDown = () => (dot.style.opacity = '0.4');
-    const onUp = () => (dot.style.opacity = '1');
+    // Guarded so a click before the first move cannot reveal the dot at its
+    // uninitialised position.
+    const onDown = () => {
+      if (appeared) dot.style.opacity = '0.4';
+    };
+    const onUp = () => {
+      if (appeared) dot.style.opacity = '1';
+    };
     const onLeaveWin = () => {
       dot.style.opacity = '0';
       ring.style.opacity = '0';
     };
     const onEnterWin = () => {
+      if (!appeared) return;
       dot.style.opacity = '1';
       ring.style.opacity = '1';
     };
