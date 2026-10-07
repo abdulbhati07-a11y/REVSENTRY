@@ -14,8 +14,9 @@ const config: Config = {
         // (app/globals.css) so a whole palette can be swapped per theme, while
         // the `<alpha-value>` placeholder keeps every Tailwind alpha modifier
         // (`bg-ink-900/50`, `border-bone/[0.06]`) working exactly as before.
-        // Dark is the default; the channel values are the brand palette
-        // (Chocolate Brown / Cream / Dawn Red) rendered for a dark ground.
+        // The names are roles, not hues — `ink-900` is the page ground and
+        // `bone` is the text in both themes, and globals.css carries the two
+        // palettes (dark by default, light under prefers-color-scheme).
         ink: {
           900: 'rgb(var(--ink-900-rgb) / <alpha-value>)',
           800: 'rgb(var(--ink-800-rgb) / <alpha-value>)',
@@ -36,6 +37,12 @@ const config: Config = {
           fg: 'rgb(var(--ember-fg-rgb) / <alpha-value>)',
           glow: 'rgb(var(--ember-rgb) / 0.55)',
         },
+        // The two supporting accents. Deliberately *not* aliases of `ember`:
+        // they are the restraint valves — the AI layer reads violet and the
+        // premium tier reads gold, so neither has to borrow the primary and
+        // turn the page into one colour.
+        ai: 'rgb(var(--ai-rgb) / <alpha-value>)',
+        gold: 'rgb(var(--gold-rgb) / <alpha-value>)',
       },
       fontFamily: {
         display: ['var(--font-space-grotesk)', 'ui-sans-serif', 'system-ui', 'sans-serif'],

@@ -6,52 +6,96 @@
   /* Colour tokens as space-separated RGB channels so Tailwind can layer its own
      alpha on top (`bg-ink-900/50`, `border-bone/[0.06]`).
 
-     ONE THEME — a deliberate blend of the two that used to ship. The canvas is
-     Chocolate Brown lifted out of near-black (#3b2115, two steps up from the old
-     #211109) and the text is still Cream, so the site keeps its cinematic
-     identity while resting easier on the eye. There is no light mode and no
-     toggle: a single palette means one set of values to keep honest.
+     TWO THEMES, ONE SET OF NAMES. The names are semantic, not descriptive:
+     `--ink-900` is always the page ground and `--bone` is always the text,
+     whichever way round the palette is running. Dark is the default and lives
+     here; light is a pure override further down this block. Nothing switches at
+     runtime and no component knows which theme it is in — a repaint is these
+     numbers changing, and nothing else.
 
-     Every pair below is checked against the brightest thing it can sit on, not
-     against the flat canvas. That distinction is the whole point: the WebGL
-     scene is a FIXED backdrop behind every section, so text lands on the lit
-     device (~#4c281e) as often as on --ink-900. Checking only against the canvas
-     is how the first pass of this palette shipped text that read fine in the
-     contrast table and dim on the page.
+     The hues no longer answer to the names, and that is deliberate. Renaming
+     `ink`/`bone`/`ember` to match a petrol palette would have meant touching
+     every call site in the app to buy tidier vocabulary and nothing else. What
+     the names promise is the *role*:
 
-     Against the lit backdrop, the worst case each token can land on:
-       body text      10.9:1      soft body    5.80:1
-       muted label     4.92:1     accent text  4.82:1
-       button label    5.12:1  (cream on the solid ember fill)
+       ink-900 / 800 / 700    background / surface / elevated
+       bone / -soft / -mute   primary / secondary / tertiary text
+       ember / -bright / -deep   primary accent, its text step, its deep step
+       ember-fg               the label colour for text ON an ember fill
+       ai, gold               the two supporting accents
 
-     The accent step is the delicate one. Dawn Red (#bc2632) is a mid-dark red
-     that read at 4.62:1 on the old near-black; on the lifted canvas there is no
-     longer enough luminance gap in either direction, so the *text* accent moves
-     toward coral — and, because the canvas move cost it more than the neutral
-     tokens, it is lifted further than the 4.62 the site shipped before. The
-     solid ember fill is untouched, because its label contrast depends only on
-     the two fixed colours. */
-  --ink-900-rgb: 59 33 21;
-  --ink-800-rgb: 72 47 35;
-  --ink-700-rgb: 86 63 51;
-  --ink-600-rgb: 103 81 70;
-  --ink-500-rgb: 121 102 90;
-  --bone-rgb: 242 235 224;
-  /* soft/mute keep their "soft/muted" character while clearing 4.5:1 against
-     the lit backdrop. They had to come up twice over: once because the lifted
-     canvas eats the contrast a dark ground gave them for free, and once because
-     they are read against the 3D scene rather than the canvas. Soft in
-     particular was DARKENED in the first blend pass (#b3aaa0 -> #a29388) while
-     the canvas was being lightened, which cost it 7.99:1 -> 5.00:1; the value
-     below restores the margin it had before. */
-  --bone-soft-rgb: 188 171 158;
-  --bone-mute-rgb: 174 157 144;
-  --ember-rgb: 188 38 50;
-  --ember-bright-rgb: 232 128 131;
-  --ember-deep-rgb: 142 32 48;
-  /* The label colour for anything sitting ON an ember fill. Cream reads on Dawn
-     Red at 5.1:1 and is the only one of our colours that does. */
-  --ember-fg-rgb: 242 235 224;
+     POLARITY is the one thing to hold onto. `--ember` is the solid fill;
+     `--ember-bright` is the step tuned to read as TEXT ON THE CURRENT GROUND.
+     In dark that means brighter than the fill. In light the ground inverts, so
+     it means deeper. Same contract, opposite direction — which is why all 69
+     `text-ember-bright` call sites keep working untouched across both themes.
+
+     CONTRAST is checked against the brightest thing a token can land on, not
+     the flat canvas. That distinction is the whole point: the WebGL scene is a
+     fixed backdrop behind the landing sections, so text lands on the lit device
+     as often as on --ink-900. Checking only against the canvas is how an
+     earlier pass shipped text that read fine in the table and dim on the page.
+     Against the lit backdrop (~#1E4038, the repainted room), dark mode gives:
+       body text      11.0:1      soft body     6.58:1
+       muted label     4.60:1     accent text   5.95:1
+       button label    6.89:1  (near-black on the solid petrol fill)
+
+     Two values are nudged off the nominal palette to hold 4.5:1, both in light
+     mode, both by a few percent and both in the same direction the old comment
+     took them: muted goes #68746F -> #5F6B66 so tertiary labels clear AA on
+     cream, and the dark muted step goes #8D9B94 -> #9AA8A1 so it clears AA on
+     the lit backdrop rather than landing at 3.93:1.
+
+     BUTTON LABELS stay dark in BOTH themes. Cream on petrol is 2.4:1 and white
+     on the light primary is 3.5:1 — neither clears AA at button type size, and
+     no arrangement of the two specified primaries fixes both. Using the ground
+     colour as the label instead gives 6.89:1 in dark and 4.57:1 in light, and
+     has the happy side effect that the button reads as one button across both
+     themes rather than two different ones. */
+  --ink-900-rgb: 11 17 16;
+  --ink-800-rgb: 16 32 29;
+  --ink-700-rgb: 20 37 33;
+  /* 600/500 are a derived ramp with no call sites yet — kept as real steps so
+     the ladder stays usable rather than collapsing to two values. */
+  --ink-600-rgb: 27 50 44;
+  --ink-500-rgb: 38 68 60;
+  --bone-rgb: 243 241 234;
+  --bone-soft-rgb: 184 201 190;
+  --bone-mute-rgb: 154 168 161;
+  --ember-rgb: 47 174 145;
+  --ember-bright-rgb: 87 207 178;
+  --ember-deep-rgb: 27 122 99;
+  --ember-fg-rgb: 11 17 16;
+  --ai-rgb: 155 138 251;
+  --gold-rgb: 216 181 106;
+}
+
+/* Light theme. Not a toggle and not a class: the OS preference alone decides,
+   so there is no state to persist, nothing to hydrate, and no flash of the
+   wrong theme — the browser resolves this before first paint. A visitor whose
+   OS has no preference set gets dark, which is the site's signature.
+
+   Note the ramp inverts rather than reverses: ink-900 is still the ground and
+   ink-700 still sits above it, but "above" on a light ground means *toward
+   white*, so the ladder now runs light-to-lightest. The two dead steps (600,
+   500) consequently run the other way down into the page furniture. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --ink-900-rgb: 243 241 234;
+    --ink-800-rgb: 255 255 255;
+    --ink-700-rgb: 250 248 243;
+    --ink-600-rgb: 230 226 216;
+    --ink-500-rgb: 207 201 188;
+    --bone-rgb: 16 23 22;
+    --bone-soft-rgb: 60 70 68;
+    --bone-mute-rgb: 95 107 102;
+    --ember-rgb: 35 143 121;
+    --ember-bright-rgb: 27 117 99;
+    --ember-deep-rgb: 20 92 78;
+    --ember-fg-rgb: 16 23 22;
+    --ai-rgb: 102 88 199;
+    --gold-rgb: 181 142 63;
+  }
 }
 
 * {
@@ -61,6 +105,11 @@
 html {
   -webkit-text-size-adjust: 100%;
   scrollbar-width: none;
+  /* Tells the UA both themes are supported so it picks per the same OS
+     preference the palette follows. Without it native furniture — scrollbars,
+     form controls, the overscroll gutter — is assumed light regardless of the
+     theme, which is exactly the seam a hand-painted palette cannot cover. */
+  color-scheme: dark light;
 }
 html::-webkit-scrollbar {
   display: none;
@@ -291,6 +340,57 @@ body {
   border: 1px solid rgb(var(--bone-rgb) / 0.06);
 }
 
+/* ---------- Floating navigation capsule ----------
+   The header used to be a full-bleed bar welded to the top edge, with a single
+   hairline along its bottom to separate it from the page. The shape itself now
+   does that job: the nav floats free of every edge as a rounded capsule, so
+   there is nothing to butt up against and the scrolled state can be carried by
+   the glass thickening instead of a rule appearing.
+
+   The glass is the same trick as `.glass` above — a translucent ink gradient
+   over a backdrop blur — but pushed harder, because this element sits over a
+   moving 3D scene rather than over flat page ground. Saturate is what stops the
+   blur reading as grey fog when the hero behind it is petrol.
+
+   No `overflow: hidden`. It would tidy the capsule's corners, and it would also
+   clip the focus ring off the logo and the CTA at either end, which are exactly
+   the two controls a keyboard user reaches first. */
+.nav-pill {
+  position: relative;
+  border-radius: 9999px;
+  border: 1px solid rgb(var(--bone-rgb) / 0.09);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--ink-800-rgb) / 0.66),
+    rgb(var(--ink-900-rgb) / 0.54)
+  );
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  /* A hairline of light on the top lip plus a soft drop shadow. The pair is what
+     reads as a pane of glass rather than a translucent rectangle: the inset
+     highlight is the lit edge, the drop is the shadow it casts on the page. */
+  box-shadow:
+    inset 0 1px 0 0 rgb(var(--bone-rgb) / 0.07),
+    0 10px 34px -18px rgb(0 0 0 / 0.7);
+  transition:
+    background-color 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Driven by a data attribute rather than React state on the inner pages, so
+   scrolling never re-renders the tree. */
+.nav-pill[data-scrolled='true'] {
+  border-color: rgb(var(--bone-rgb) / 0.15);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--ink-800-rgb) / 0.88),
+    rgb(var(--ink-900-rgb) / 0.8)
+  );
+  box-shadow:
+    inset 0 1px 0 0 rgb(var(--bone-rgb) / 0.1),
+    0 18px 48px -20px rgb(0 0 0 / 0.8);
+}
+
 .ember-line {
   background: linear-gradient(
     90deg,
@@ -406,6 +506,52 @@ body {
   }
   50% {
     transform: translate3d(-4%, -3%, 0) scale(1.12);
+  }
+}
+
+/* ---------- Light-mode adaptations ----------
+   Three effects here are built on `mix-blend-mode: screen`, which can only ever
+   ADD light. That is exactly what makes them read on a dark ground, and exactly
+   why they evaporate on a light one — screening anything onto near-white clips
+   to white, so the aurora, the sheen band and the shine sweep would all silently
+   disappear rather than degrade. `multiply` is the mirror operation: it can only
+   remove light, so on a light ground it produces the same kind of soft tinted
+   band the screen version produces on a dark one.
+
+   The vignette is the other way round — it paints --ink-900 over the edges, and
+   in light mode --ink-900 *is* the page, so it would fog the dark device at the
+   edges while doing nothing to the background it is meant to seat. It comes
+   down to roughly a third of its dark-mode strength. */
+@media (prefers-color-scheme: light) {
+  .aurora-layer {
+    mix-blend-mode: multiply;
+  }
+  .shine-sweep::after {
+    mix-blend-mode: multiply;
+  }
+  .vignette {
+    background: radial-gradient(
+      120% 100% at 50% 42%,
+      transparent 62%,
+      rgb(var(--ink-900-rgb) / 0.18) 100%
+    );
+  }
+
+  /* The nav is not a blend-mode case like the three above — the gradient and
+     the border already track the tokens and invert correctly on their own. Only
+     the two lights are wrong on cream. The inset highlight is meant to be the
+     lit top lip of the glass, and `--bone` is *dark* in this theme, so reusing
+     it paints a smudge instead of a highlight; and a black drop shadow at 0.7
+     is a stain under a pale capsule rather than a shadow it casts. */
+  .nav-pill {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.75),
+      0 10px 30px -20px rgb(16 23 22 / 0.3);
+  }
+  .nav-pill[data-scrolled='true'] {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.85),
+      0 16px 40px -22px rgb(16 23 22 / 0.38);
   }
 }
 

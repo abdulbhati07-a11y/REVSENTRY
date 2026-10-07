@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { seeded, smoothstep, clamp } from '@/lib/utils';
 import { scrollStore } from '@/lib/scrollStore';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { paletteFor } from '@/lib/palette';
 import type { PerfTier } from '@/hooks/usePerfTier';
 
 /**
@@ -15,6 +17,8 @@ import type { PerfTier } from '@/hooks/usePerfTier';
  */
 export function SpatialInterface({ tier }: { tier: PerfTier }) {
   const groupRef = useRef<THREE.Group>(null);
+  const light = useMediaQuery('(prefers-color-scheme: light)');
+  const p = paletteFor(light);
   const nodeCount = tier === 'low' ? 14 : tier === 'mid' ? 22 : 32;
 
   const { nodePositions, linePositions } = useMemo(() => {
@@ -78,7 +82,7 @@ export function SpatialInterface({ tier }: { tier: PerfTier }) {
         </bufferGeometry>
         <pointsMaterial
           ref={nodeMat}
-          color="#D9525C"
+          color={p.emberBright}
           size={0.09}
           sizeAttenuation
           transparent
@@ -94,7 +98,7 @@ export function SpatialInterface({ tier }: { tier: PerfTier }) {
         </bufferGeometry>
         <lineBasicMaterial
           ref={lineMat}
-          color="#BC2632"
+          color={p.ember}
           transparent
           opacity={0}
           depthWrite={false}

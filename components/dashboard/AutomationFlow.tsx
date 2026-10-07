@@ -95,7 +95,7 @@ export function AutomationFlow({
               className="pointer-events-none absolute inset-0 opacity-0"
               style={{
                 background:
-                  'radial-gradient(120% 80% at 0% 0%, rgba(188,38,50,0.12), transparent 60%)',
+                  'radial-gradient(120% 80% at 0% 0%, rgb(var(--ember-rgb) / 0.12), transparent 60%)',
               }}
             />
             <div className="relative flex items-center gap-3">
@@ -126,7 +126,7 @@ export function AutomationFlow({
                   'bg-gradient-to-r from-ember/60 to-ember-bright/60',
                   vertical ? 'h-full w-px' : 'h-px w-full md:w-full',
                 )}
-                style={{ boxShadow: '0 0 8px rgba(188,38,50,0.5)' }}
+                style={{ boxShadow: '0 0 8px rgb(var(--ember-rgb) / 0.5)' }}
               />
             </div>
           )}

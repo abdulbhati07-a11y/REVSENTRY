@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { ProductScreen } from './ProductScreen';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { paletteFor } from '@/lib/palette';
 import type { PerfTier } from '@/hooks/usePerfTier';
 import { scrollStore } from '@/lib/scrollStore';
 import { smoothstep } from '@/lib/utils';
@@ -22,6 +24,8 @@ const BEZEL = 0.12;
 export function ProductDevice({ tier }: { tier: PerfTier }) {
   const floatRef = useRef<THREE.Group>(null);
   const lidRef = useRef<THREE.Group>(null);
+  const light = useMediaQuery('(prefers-color-scheme: light)');
+  const p = paletteFor(light);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -44,13 +48,19 @@ export function ProductDevice({ tier }: { tier: PerfTier }) {
     }
   });
 
-  // Matches --ink-900 (app/globals.css) and Environment's `room`. Worth knowing
-  // that at this metalness almost none of that base colour survives as diffuse,
-  // and there is no environment map in the scene for it to reflect instead, so
-  // the body renders near black and reads mainly through the key/rim specular
-  // and the unlit `meshBasicMaterial` accents below.
+  // The device is the one object that does NOT invert with the theme. A product
+  // does not repaint when the page around it does — a dark anodised body on a
+  // cream ground reads as a photograph of a real object, which is the whole
+  // effect, and a pale body on a pale ground would simply disappear. It is also
+  // the only choice that keeps the glowing screen legible in both themes.
+  //
+  // Worth knowing that at this metalness almost none of the base colour
+  // survives as diffuse, and there is no environment map in the scene for it to
+  // reflect instead, so the body renders near black and reads mainly through
+  // the key/rim specular and the unlit `meshBasicMaterial` accents below.
+  const bodyInk = light ? '#16211E' : '#0F1F1B';
   const metal = (
-    <meshStandardMaterial color="#3B2115" roughness={0.34} metalness={0.92} envMapIntensity={0.6} />
+    <meshStandardMaterial color={bodyInk} roughness={0.34} metalness={0.92} envMapIntensity={0.6} />
   );
 
   const smooth = tier !== 'low' ? 4 : 2;
@@ -65,17 +75,17 @@ export function ProductDevice({ tier }: { tier: PerfTier }) {
         {/* keyboard inset */}
         <mesh position={[0, 0.065, 0.75]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[SCREEN_W - 0.4, 1.3]} />
-          <meshStandardMaterial color="#160C06" roughness={0.6} metalness={0.5} />
+          <meshStandardMaterial color="#080F0E" roughness={0.6} metalness={0.5} />
         </mesh>
         {/* trackpad */}
         <mesh position={[0, 0.066, 1.55]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.9, 0.55]} />
-          <meshStandardMaterial color="#1B0F08" roughness={0.4} metalness={0.7} />
+          <meshStandardMaterial color="#0B1412" roughness={0.4} metalness={0.7} />
         </mesh>
         {/* hinge accent */}
         <mesh position={[0, 0.02, -0.02]}>
           <boxGeometry args={[SCREEN_W - 0.2, 0.03, 0.05]} />
-          <meshBasicMaterial color="#BC2632" toneMapped={false} />
+          <meshBasicMaterial color={p.ember} toneMapped={false} />
         </mesh>
       </group>
 
@@ -90,7 +100,7 @@ export function ProductDevice({ tier }: { tier: PerfTier }) {
           <mesh position={[0, 0, 0.001]}>
             <planeGeometry args={[SCREEN_W, SCREEN_H]} />
             <meshPhysicalMaterial
-              color="#100905"
+              color="#060D0C"
               roughness={0.12}
               metalness={0}
               transmission={0}
@@ -106,7 +116,7 @@ export function ProductDevice({ tier }: { tier: PerfTier }) {
           {/* Brand etch on lid back */}
           <mesh position={[0, 0, -0.092]}>
             <circleGeometry args={[0.08, 24]} />
-            <meshBasicMaterial color="#BC2632" toneMapped={false} />
+            <meshBasicMaterial color={p.ember} toneMapped={false} />
           </mesh>
         </group>
       </group>

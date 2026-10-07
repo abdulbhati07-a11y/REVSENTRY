@@ -59,11 +59,16 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   /*
-    Matches --ink-900 in app/globals.css (#3b2115), so the mobile address bar
-    blends into the canvas. There is one theme, so this is a constant — it used
-    to be swapped at runtime by the theme toggle.
+    Both values of --ink-900 in app/globals.css, split by the same media query
+    that switches the palette, so the mobile address bar blends into the canvas
+    in either theme. Still a constant rather than runtime state — the browser
+    picks the entry that matches the OS preference, so there is no toggle and
+    nothing to hydrate.
   */
-  themeColor: '#3b2115',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0B1110' },
+    { media: '(prefers-color-scheme: light)', color: '#F3F1EA' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,

@@ -137,18 +137,18 @@ export function SignalGraph({
     >
       <defs>
         <linearGradient id={`sg-fill-${seed}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(188,38,50,0.28)" />
-          <stop offset="100%" stopColor="rgba(188,38,50,0)" />
+          <stop offset="0%" stopColor="rgb(var(--ember-rgb) / 0.28)" />
+          <stop offset="100%" stopColor="rgb(var(--ember-rgb) / 0)" />
         </linearGradient>
         <linearGradient id={`sg-line-${seed}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#BC2632" />
-          <stop offset="100%" stopColor="#D9525C" />
+          <stop offset="0%" stopColor="rgb(var(--ember-rgb))" />
+          <stop offset="100%" stopColor="rgb(var(--ember-bright-rgb))" />
         </linearGradient>
       </defs>
       <path data-area d={area} fill={`url(#sg-fill-${seed})`} />
       <path data-line d={line} fill="none" stroke={`url(#sg-line-${seed})`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <circle data-head cx={dot[0]} cy={dot[1]} r="2.5" fill="#D9525C" />
-      <circle data-halo cx={dot[0]} cy={dot[1]} r="5" fill="none" stroke="#D9525C" strokeWidth="0.75" opacity="0.5" />
+      <circle data-head cx={dot[0]} cy={dot[1]} r="2.5" fill="rgb(var(--ember-bright-rgb))" />
+      <circle data-halo cx={dot[0]} cy={dot[1]} r="5" fill="none" stroke="rgb(var(--ember-bright-rgb))" strokeWidth="0.75" opacity="0.5" />
     </svg>
   );
 }

@@ -50,7 +50,7 @@ export function Experience() {
         className="pointer-events-none fixed inset-0 z-[1]"
         style={{
           background:
-            'radial-gradient(90% 60% at 70% 20%, rgba(188,38,50,0.05), transparent 60%)',
+            'radial-gradient(90% 60% at 70% 20%, rgb(var(--ember-rgb) / 0.05), transparent 60%)',
         }}
         aria-hidden
       />

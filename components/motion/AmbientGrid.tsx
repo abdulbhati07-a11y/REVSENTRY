@@ -52,7 +52,7 @@ export function AmbientGrid({ intensity = 1 }: { intensity?: number }) {
         className="absolute -inset-y-40 inset-x-0"
         style={{
           background:
-            'radial-gradient(70% 45% at 78% 8%, rgba(188,38,50,0.07), transparent 62%)',
+            'radial-gradient(70% 45% at 78% 8%, rgb(var(--ember-rgb) / 0.07), transparent 62%)',
           opacity: intensity,
         }}
       />

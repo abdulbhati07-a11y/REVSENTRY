@@ -22,7 +22,7 @@ export function ScrollProgress() {
           className="absolute inset-x-0 top-0 bg-gradient-to-b from-ember-bright to-ember"
           style={{
             height: `${clamp(progress) * 100}%`,
-            boxShadow: '0 0 12px rgba(188,38,50,0.7)',
+            boxShadow: '0 0 12px rgb(var(--ember-rgb) / 0.7)',
           }}
         />
       </div>

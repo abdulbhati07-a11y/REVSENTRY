@@ -84,7 +84,7 @@ export function AIInsight({
           <div
             ref={barRef}
             className="absolute inset-y-0 left-0 origin-left rounded-full bg-gradient-to-r from-ember to-ember-bright"
-            style={{ width: `${confidence}%`, boxShadow: '0 0 12px rgba(188,38,50,0.6)' }}
+            style={{ width: `${confidence}%`, boxShadow: '0 0 12px rgb(var(--ember-rgb) / 0.6)' }}
           />
         </div>
       </div>

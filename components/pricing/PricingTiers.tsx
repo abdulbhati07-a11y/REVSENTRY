@@ -247,7 +247,7 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
             className="h-full w-full"
             style={{
               background:
-                'radial-gradient(50% 50% at 50% 50%, rgba(188,38,50,0.10), transparent 70%)',
+                'radial-gradient(50% 50% at 50% 50%, rgb(var(--ember-rgb) / 0.10), transparent 70%)',
             }}
           />
         </Parallax>

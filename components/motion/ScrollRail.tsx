@@ -86,7 +86,7 @@ export function ScrollRail({
       {node && (
         <span
           data-rail-node
-          className="absolute -left-[3px] top-0 h-[7px] w-[7px] rounded-full bg-ember shadow-[0_0_12px_rgba(188,38,50,0.9)]"
+          className="absolute -left-[3px] top-0 h-[7px] w-[7px] rounded-full bg-ember shadow-[0_0_12px_rgb(var(--ember-rgb)_/_0.9)]"
         />
       )}
     </div>

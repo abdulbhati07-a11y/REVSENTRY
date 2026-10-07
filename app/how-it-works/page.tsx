@@ -105,7 +105,7 @@ export default function HowItWorksPage() {
                 className="h-full origin-left bg-gradient-to-r from-ember to-ember-bright"
                 style={{ 
                   transform: 'scaleX(var(--progress, 1))',
-                  boxShadow: '0 0 12px rgba(188,38,50,0.9)'
+                  boxShadow: '0 0 12px rgb(var(--ember-rgb) / 0.9)'
                 }}
               />
             </div>
@@ -137,7 +137,7 @@ export default function HowItWorksPage() {
                 {/* Draws across while this step is the active one. */}
                 <span
                   className="mt-6 h-px w-0 bg-ember/70 transition-[width] duration-700 ease-cinematic group-data-[active=true]:w-full"
-                  style={{ boxShadow: '0 0 8px rgba(188,38,50,0.6)' }}
+                  style={{ boxShadow: '0 0 8px rgb(var(--ember-rgb) / 0.6)' }}
                   aria-hidden
                 />
               </GlassPanel>
