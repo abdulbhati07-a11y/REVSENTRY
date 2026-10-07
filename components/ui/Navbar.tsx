@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NAV_LINKS, BRAND } from '@/lib/constants';
 import { SmartLink } from '@/components/ui/SmartLink';
+import { MobileNav } from '@/components/ui/MobileNav';
 import { Logo } from '@/components/ui/Logo';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 
@@ -60,6 +61,9 @@ export function Navbar() {
           </ul>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* Renders nothing at or above 768px, where the capsule's own links
+                are visible. */}
+            <MobileNav />
             <SmartLink
               href="/signup"
               className="group inline-flex items-center gap-2 rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"

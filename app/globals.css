@@ -436,6 +436,63 @@ a:where(.tech-label) {
     0 18px 48px -20px rgb(0 0 0 / 0.8);
 }
 
+/* ---------- Mobile navigation panel ----------
+   The capsule's links below 768px. It hangs off the capsule rather than the
+   viewport — `position: absolute` against `.nav-pill`, which is the nearest
+   positioned ancestor — so it inherits the pill's inset, its width and its
+   alignment without any of them being restated, and it stays welded to the
+   header as the page scrolls.
+
+   Same glass as the capsule, but far more opaque. The capsule is read against
+   whatever is behind it at a glance; this is read line by line, and on the
+   landing page what sits behind it is the hero's own display type — cream on
+   near-black, at a size the blur only softens rather than hides. At the
+   capsule's own 0.66 that type read straight through the row labels. */
+.nav-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 10px);
+  border-radius: 22px;
+  border: 1px solid rgb(var(--bone-rgb) / 0.12);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--ink-800-rgb) / 0.97),
+    rgb(var(--ink-900-rgb) / 0.96)
+  );
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 0 rgb(var(--bone-rgb) / 0.07),
+    0 18px 48px -22px rgb(0 0 0 / 0.8);
+  overflow: hidden;
+  /* Closed state is `visibility`, not `display`: it keeps the panel mounted so
+     the transition has something to run on, and still drops the links out of
+     the tab order while it is shut. The visibility step is delayed by exactly
+     the fade so the two finish together. */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 220ms;
+}
+.nav-menu[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s;
+}
+/* Hairlines between rows, drawn here rather than as `divide-y` on the list so
+   the rule spans the full panel width while the link's own padding stays. */
+.nav-menu li + li {
+  border-top: 1px solid rgb(var(--bone-rgb) / 0.06);
+}
+
 .ember-line {
   background: linear-gradient(
     90deg,
@@ -597,6 +654,12 @@ a:where(.tech-label) {
     box-shadow:
       inset 0 1px 0 0 rgb(255 255 255 / 0.85),
       0 16px 40px -22px rgb(16 23 22 / 0.38);
+  }
+  /* The same two lights, for the mobile panel. */
+  .nav-menu {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.75),
+      0 10px 30px -20px rgb(16 23 22 / 0.3);
   }
 }
 

@@ -9,6 +9,7 @@ import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { CustomCursor } from '@/components/ui/CustomCursor';
 import { NoiseOverlay } from '@/components/ui/NoiseOverlay';
 import { SmartLink } from '@/components/ui/SmartLink';
+import { MobileNav } from '@/components/ui/MobileNav';
 import { Logo } from '@/components/ui/Logo';
 import { TechnicalLabel } from '@/components/ui/TechnicalLabel';
 import { AmbientGrid } from '@/components/motion/AmbientGrid';
@@ -164,6 +165,9 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
           </ul>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* Renders nothing at or above 768px, where the capsule's own links
+                are visible. */}
+            <MobileNav />
             <Magnetic strength={0.12}>
               <Link
                 href="/signup"
