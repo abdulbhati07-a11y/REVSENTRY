@@ -106,14 +106,14 @@ export function AutomationFlow({
               }}
             />
             <div className="relative flex items-center gap-3">
-              <span className="display text-[0.6rem] tabular-nums text-ember-bright">
+              <span className="display text-[0.6875rem] tabular-nums text-ember-bright">
                 0{i + 1}
               </span>
               <div className="flex flex-col">
                 <span className="display text-sm tracking-wider2 text-bone">
                   {stage.label}
                 </span>
-                <span className="tech-label mt-1 text-[0.55rem] text-bone-mute">
+                <span className="tech-label mt-1 text-bone-mute">
                   {stage.meta}
                 </span>
               </div>

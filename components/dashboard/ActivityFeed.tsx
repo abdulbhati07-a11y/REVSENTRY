@@ -75,12 +75,12 @@ export function ActivityFeed({
               animate && row.tone === 'warn' && 'animate-ember-pulse',
             )}
           />
-          <span className="tech-label shrink-0 text-[0.55rem] tabular-nums text-bone-mute">
+          <span className="tech-label shrink-0 tabular-nums text-bone-mute">
             {row.time}
           </span>
           <span
             className={cn(
-              'tech-label shrink-0 text-[0.55rem]',
+              'tech-label shrink-0',
               row.tone === 'warn' ? 'text-ember-bright' : 'text-bone-soft',
             )}
           >

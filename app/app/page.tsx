@@ -131,14 +131,14 @@ export default function AppPage() {
               </TechnicalLabel>
               <Link
                 href="/alerts"
-                className="tech-label text-[0.55rem] text-bone-mute transition-colors hover:text-bone"
+                className="tech-label text-bone-mute transition-colors hover:text-bone"
                 data-cursor="expand"
               >
                 ALERT HISTORY
               </Link>
               <Link
                 href="/account"
-                className="tech-label text-[0.55rem] text-bone-mute transition-colors hover:text-bone"
+                className="tech-label text-bone-mute transition-colors hover:text-bone"
                 data-cursor="expand"
               >
                 ACCOUNT

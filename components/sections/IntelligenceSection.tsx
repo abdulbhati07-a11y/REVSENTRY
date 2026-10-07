@@ -37,7 +37,7 @@ export function IntelligenceSection() {
               <TechnicalLabel dot className="text-ember-bright">
                 {SIGNAL.headline}
               </TechnicalLabel>
-              <span className="tech-label text-[0.55rem] text-bone-mute">09:42:07</span>
+              <span className="tech-label text-bone-mute">09:42:07</span>
             </div>
 
             <div className="mt-6 flex items-end justify-between">
@@ -59,7 +59,7 @@ export function IntelligenceSection() {
                 {SIGNAL.chain.map((node, i) => (
                   <div key={node} className="flex flex-col">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-ember/40 text-[0.55rem] tabular-nums text-ember-bright">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-ember/40 text-[0.6875rem] tabular-nums text-ember-bright">
                         {i + 1}
                       </span>
                       <span className="display text-sm tracking-wider2 text-bone">{node}</span>

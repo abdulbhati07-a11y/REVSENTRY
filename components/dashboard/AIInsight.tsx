@@ -60,7 +60,7 @@ export function AIInsight({
         <TechnicalLabel dot className="text-ember-bright">
           {insight.system}
         </TechnicalLabel>
-        <span className="tech-label text-[0.55rem] text-bone-mute">
+        <span className="tech-label text-bone-mute">
           {analyzing ? insight.status : 'RESOLVED'}
           {analyzing && <span className="animate-blink">…</span>}
         </span>

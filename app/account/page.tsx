@@ -194,7 +194,7 @@ export default function AccountPage() {
                 onChange={(e) => setAlertPhone(e.target.value)}
               />
               <label className="flex flex-col gap-2" data-reveal-child>
-                <span className="tech-label text-[0.55rem] text-bone-mute">
+                <span className="tech-label text-bone-mute">
                   DROP THRESHOLD · {threshold}%
                 </span>
                 <input
@@ -297,7 +297,7 @@ function Field({
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="flex flex-col gap-2" data-reveal-child>
-      <span className="tech-label text-[0.55rem] text-bone-mute">{label}</span>
+      <span className="tech-label text-bone-mute">{label}</span>
       <input
         {...props}
         className={cn(

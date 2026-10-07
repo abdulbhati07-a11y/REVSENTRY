@@ -30,7 +30,7 @@ export function ScrollProgress() {
         {String(total).padStart(2, '0')}
       </span>
       <span
-        className="tech-label rotate-180 text-[0.55rem] text-ember-bright"
+        className="tech-label rotate-180 text-ember-bright"
         style={{ writingMode: 'vertical-rl' }}
       >
         {active.name}

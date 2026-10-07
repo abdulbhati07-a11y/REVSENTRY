@@ -40,12 +40,20 @@ export function Footer({ reveal = false }: { reveal?: boolean }) {
 
         <div data-reveal-child>
           <TechnicalLabel className="text-bone-mute">NAVIGATE</TechnicalLabel>
-          <ul className="mt-4 flex flex-col gap-2">
+          {/* `gap-0` with the spacing moved inside the link, rather than `gap-2`
+              around bare inline anchors. The two paint the same column: an
+              inline anchor is only as tall as its font's content box — 17px at
+              `text-sm` — while the line box around it is 20, and the 8px gap was
+              making up the difference. Moving that space into the link's own
+              padding keeps the rhythm at 28px to the pixel and turns each entry
+              from a 17px tap target into a 28px one that also spans the full
+              column width. */}
+          <ul className="mt-4 flex flex-col">
             {NAV_LINKS.map((l) => (
               <li key={l.label}>
                 <SmartLink
                   href={l.href}
-                  className="text-sm text-bone-soft transition-colors hover:text-bone"
+                  className="block py-1 text-sm text-bone-soft transition-colors hover:text-bone"
                   data-cursor="expand"
                 >
                   {l.label}
@@ -57,12 +65,13 @@ export function Footer({ reveal = false }: { reveal?: boolean }) {
 
         <div data-reveal-child>
           <TechnicalLabel className="text-bone-mute">CONNECT</TechnicalLabel>
-          <ul className="mt-4 flex flex-col gap-2">
+          <ul className="mt-4 flex flex-col">
             {SOCIAL_LINKS.map((l) => {
               // Internal destinations route through SmartLink so they navigate
               // client-side like every other link on the site; external ones stay
               // a plain anchor with the tab-nabbing rel.
-              const cls = 'text-sm text-bone-soft transition-colors hover:text-bone';
+              const cls =
+                'block py-1 text-sm text-bone-soft transition-colors hover:text-bone';
               return (
                 <li key={l.label}>
                   {l.href.startsWith('http') ? (
@@ -107,7 +116,11 @@ export function Footer({ reveal = false }: { reveal?: boolean }) {
               <li key={l.href}>
                 <SmartLink
                   href={l.href}
-                  className="tech-label text-bone-mute transition-colors hover:text-bone-soft"
+                  /* The legal row has 24px between links but only 8 between
+                     wrapped rows, so on a phone — where they do wrap — the
+                     vertical pitch was 22px, under the 24px a target needs to
+                     stand clear of its neighbour. The padding lifts it to 30. */
+                  className="tech-label block py-1 text-bone-mute transition-colors hover:text-bone-soft"
                   data-cursor="expand"
                 >
                   {l.label}

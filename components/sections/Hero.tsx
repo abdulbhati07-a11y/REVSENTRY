@@ -155,7 +155,7 @@ export function Hero({ ready }: { ready: boolean }) {
         data-hero-fade
         className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2"
       >
-        <TechnicalLabel className="text-[0.55rem] text-bone-mute">SCROLL</TechnicalLabel>
+        <TechnicalLabel className="text-bone-mute">SCROLL</TechnicalLabel>
         <span className="h-8 w-px animate-pulse bg-gradient-to-b from-ember to-transparent" />
       </div>
     </section>

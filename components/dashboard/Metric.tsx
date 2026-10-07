@@ -43,7 +43,7 @@ export function Metric({
           animateValue && 'animate-ember-pulse',
         )}
       />
-      <span className="tech-label text-[0.6rem] text-bone-mute">{label}</span>
+      <span className="tech-label text-bone-mute">{label}</span>
       <div className="mt-3 flex items-end gap-2">
         <span
           className={cn(
@@ -56,7 +56,7 @@ export function Metric({
         {delta && (
           <span
             className={cn(
-              'mb-0.5 text-[0.6rem] font-medium tabular-nums',
+              'mb-0.5 text-[0.6875rem] font-medium tabular-nums',
               trend === 'up' ? 'text-ember-bright' : 'text-bone-soft',
             )}
           >

@@ -176,7 +176,7 @@ function Field({
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label data-reveal-child className="flex flex-col gap-2">
-      <span className="tech-label text-[0.55rem] text-bone-mute">{label}</span>
+      <span className="tech-label text-bone-mute">{label}</span>
       <input
         {...props}
         className={cn(

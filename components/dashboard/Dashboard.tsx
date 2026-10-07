@@ -145,7 +145,7 @@ export function Dashboard({
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="tech-label text-[0.5rem] text-bone-mute">SYSTEM STATUS</span>
-          <span className="tech-label flex items-center gap-1.5 text-[0.55rem] text-bone">
+          <span className="tech-label flex items-center gap-1.5 text-bone">
             <span className="h-1.5 w-1.5 rounded-full bg-ember animate-blink" />
             OPERATIONAL
           </span>
@@ -157,7 +157,7 @@ export function Dashboard({
         {/* Topbar */}
         <div className="flex items-center justify-between border-b border-bone/[0.06] px-4 py-3">
           <div className="flex flex-col">
-            <span className="tech-label text-[0.55rem] text-bone-mute">
+            <span className="tech-label text-bone-mute">
               {view ? view.eyebrow : 'OVERVIEW'}
             </span>
             <span className="display text-sm tracking-wide text-bone">
@@ -204,7 +204,7 @@ export function Dashboard({
               <div className="min-h-[90px] flex-1">
                 {hasSeries && series.length === 0 ? (
                   <div className="flex h-full items-center justify-center rounded border border-dashed border-bone/10">
-                    <span className="tech-label text-[0.55rem] text-bone-mute">
+                    <span className="tech-label text-bone-mute">
                       NO DATA YET · WAITING FOR THE FIRST ORDER
                     </span>
                   </div>
