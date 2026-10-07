@@ -154,6 +154,14 @@ body {
   letter-spacing: 0.28em;
   text-transform: uppercase;
 }
+/* 11px is the floor for this style, not just its default. Twenty-odd call sites
+   in the dashboard mock had overridden it down to 8.8px and 9.6px to fit dense
+   product UI, which put real words below the size where uppercase type with
+   0.28em of tracking still resolves — the tracking is a fifth of the advance
+   width at that size, so the letters read as texture rather than as text. They
+   all take this size now. The only thing still set below it is the
+   `text-[9px]` watermark in components/motion/CinematicBackgrounds.tsx, which is
+   at 6% opacity: that is grain, not copy, and it is meant to be unreadable. */
 /* The default colour is declared through `:where()`, which carries zero
    specificity. Everything in this file is emitted *after* `@tailwind utilities`,
    so a plain `.tech-label { color }` out-ranks every `text-*` utility at equal
@@ -493,6 +501,40 @@ a:where(.tech-label) {
   border-top: 1px solid rgb(var(--bone-rgb) / 0.06);
 }
 
+/* ---------- Current-page marker ----------
+   A small ember dot in the gutter to the left of the link for the page you are
+   on. Absolutely positioned rather than laid out inline, which is the whole
+   point of it: the five links sit centred in the capsule, so anything that took
+   up width would shove the row sideways the moment you changed page. Out of
+   flow it costs nothing and every page keeps the same nav geometry.
+
+   A dot rather than a rule because the rule is already spoken for — on the
+   inner pages a hairline draws in under a link on hover, and painting the
+   active link's hairline permanently would make "current" and "hovered" the
+   same picture on the same nav, which is precisely the distinction the marker
+   exists to draw.
+
+   This is only the sighted half: `aria-current="page"` on the link is what
+   carries the state for assistive tech, so the dot itself is hidden from the
+   accessibility tree and takes no pointer events. */
+.nav-dot {
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  height: 5px;
+  width: 5px;
+  border-radius: 9999px;
+  background: rgb(var(--ember-rgb));
+  box-shadow: 0 0 8px 1px rgb(var(--ember-rgb) / 0.5);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+/* The panel's rows carry a 20px gutter of their own, so the dot settles into it
+   rather than taking the outside-the-link offset the capsule's row needs. */
+.nav-menu .nav-dot {
+  left: 8px;
+}
+
 .ember-line {
   background: linear-gradient(
     90deg,
@@ -660,6 +702,13 @@ a:where(.tech-label) {
     box-shadow:
       inset 0 1px 0 0 rgb(255 255 255 / 0.75),
       0 10px 30px -20px rgb(16 23 22 / 0.3);
+  }
+  /* Third light, same problem: an ember halo is the dot throwing light onto a
+     near-black ground, and on cream there is nothing for it to throw onto — at
+     full strength it reads as a smudge around the mark. The dot itself is
+     opaque petrol and carries the state either way. */
+  .nav-dot {
+    box-shadow: 0 0 6px 0 rgb(var(--ember-rgb) / 0.3);
   }
 }
 

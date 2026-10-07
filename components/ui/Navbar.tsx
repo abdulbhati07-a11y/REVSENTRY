@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { NAV_LINKS, BRAND } from '@/lib/constants';
+import { isCurrentPath } from '@/lib/nav';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { MobileNav } from '@/components/ui/MobileNav';
 import { Logo } from '@/components/ui/Logo';
@@ -14,6 +16,7 @@ import { useScrollProgress } from '@/hooks/useScrollProgress';
  */
 export function Navbar() {
   const progress = useScrollProgress();
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const raf = useRef(0);
 
@@ -47,17 +50,25 @@ export function Navbar() {
           </SmartLink>
 
           <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
-            {NAV_LINKS.map((link) => (
-              <li key={link.label}>
-                <SmartLink
-                  href={link.href}
-                  className="tech-label whitespace-nowrap transition-colors duration-300 hover:text-bone"
-                  data-cursor="expand"
-                >
-                  {link.label}
-                </SmartLink>
-              </li>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const current = isCurrentPath(pathname, link.href);
+              return (
+                <li key={link.label}>
+                  <SmartLink
+                    href={link.href}
+                    aria-current={current ? 'page' : undefined}
+                    /* `relative` is what the marker anchors to. It changes
+                       nothing at rest — a relatively-positioned inline box is
+                       laid out exactly like a static one. */
+                    className="tech-label relative whitespace-nowrap transition-colors duration-300 hover:text-bone"
+                    data-cursor="expand"
+                  >
+                    {current && <span className="nav-dot" aria-hidden />}
+                    {link.label}
+                  </SmartLink>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="flex items-center gap-2 sm:gap-3">

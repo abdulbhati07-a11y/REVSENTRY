@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/constants';
+import { isCurrentPath } from '@/lib/nav';
 import { SmartLink } from '@/components/ui/SmartLink';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
@@ -29,6 +31,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
  */
 export function MobileNav() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -76,21 +79,26 @@ export function MobileNav() {
           order while it is shut. */}
       <div id="mobile-nav" data-open={open ? 'true' : 'false'} className="nav-menu">
         <ul className="flex flex-col">
-          {NAV_LINKS.map((link) => (
-            <li key={link.label}>
-              <SmartLink
-                href={link.href}
-                onNavigate={() => setOpen(false)}
-                data-cursor="expand"
-                className="tech-label flex items-center justify-between px-5 py-4 text-bone-soft transition-colors duration-300 hover:text-bone"
-              >
-                {link.label}
-                <span aria-hidden className="text-ember-bright">
-                  &rarr;
-                </span>
-              </SmartLink>
-            </li>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const current = isCurrentPath(pathname, link.href);
+            return (
+              <li key={link.label}>
+                <SmartLink
+                  href={link.href}
+                  aria-current={current ? 'page' : undefined}
+                  onNavigate={() => setOpen(false)}
+                  data-cursor="expand"
+                  className="tech-label relative flex items-center justify-between px-5 py-4 text-bone-soft transition-colors duration-300 hover:text-bone"
+                >
+                  {current && <span className="nav-dot" aria-hidden />}
+                  {link.label}
+                  <span aria-hidden className="text-ember-bright">
+                    &rarr;
+                  </span>
+                </SmartLink>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

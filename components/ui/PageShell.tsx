@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { gsap } from 'gsap';
 import { useLenis } from '@/hooks/useLenis';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
@@ -20,6 +21,7 @@ import { SplitText } from '@/components/motion/SplitText';
 import { CinematicBackgrounds } from '@/components/motion/CinematicBackgrounds';
 import { Footer } from '@/components/sections/Footer';
 import { BRAND, NAV_LINKS } from '@/lib/constants';
+import { isCurrentPath } from '@/lib/nav';
 import { EASE } from '@/lib/animations';
 import { cn } from '@/lib/utils';
 
@@ -125,6 +127,8 @@ export function PageShell({
 
 /** Fixed header: brand, centre nav, CTA, and the read-progress hairline. */
 function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) {
+  const pathname = usePathname();
+
   return (
     /* The header carries no padding of its own so the scrim behind the capsule
        can span the full viewport. The inset that lifts the pill off the edges
@@ -149,19 +153,24 @@ function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) 
           </Link>
 
           <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
-            {NAV_LINKS.map((link) => (
-              <li key={link.label}>
-                <SmartLink
-                  href={link.href}
-                  className="tech-label group relative inline-block whitespace-nowrap transition-colors duration-300 hover:text-bone"
-                  data-cursor="expand"
-                >
-                  {link.label}
-                  {/* Hairline that draws in from the left on hover. */}
-                  <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-gradient-to-r from-ember to-ember-bright transition-[width] duration-500 ease-cinematic group-hover:w-full" />
-                </SmartLink>
-              </li>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const current = isCurrentPath(pathname, link.href);
+              return (
+                <li key={link.label}>
+                  <SmartLink
+                    href={link.href}
+                    aria-current={current ? 'page' : undefined}
+                    className="tech-label group relative inline-block whitespace-nowrap transition-colors duration-300 hover:text-bone"
+                    data-cursor="expand"
+                  >
+                    {current && <span className="nav-dot" aria-hidden />}
+                    {link.label}
+                    {/* Hairline that draws in from the left on hover. */}
+                    <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-gradient-to-r from-ember to-ember-bright transition-[width] duration-500 ease-cinematic group-hover:w-full" />
+                  </SmartLink>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="flex items-center gap-2 sm:gap-3">
