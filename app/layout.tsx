@@ -50,6 +50,24 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
   },
   /*
+    The file conventions (app/favicon.ico, app/icon.svg, app/apple-icon.png) do
+    emit their own link tags, but Next hardcodes the .ico one as
+    `sizes="16x16"` — it cannot see inside the container, which actually holds
+    16 through 256. Google's favicon guidance wants a square whose size is a
+    multiple of 48, and it reads the declared size, so the generated tag is the
+    one thing standing between the mark and the search result. Declaring the
+    real ladder here is additive: these are the same three files, described
+    accurately. The content-hashed URLs the convention would have used are not
+    worth keeping at the cost of a wrong size.
+  */
+  icons: {
+    icon: [
+      { url: '/favicon.ico', type: 'image/x-icon', sizes: '48x48 96x96 128x128 256x256' },
+      { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
+    ],
+    apple: [{ url: '/apple-icon.png', type: 'image/png', sizes: '180x180' }],
+  },
+  /*
     No `alternates.canonical` here on purpose. Metadata is inherited, so a
     canonical set at the root would be handed down to every route that does not
     override it and would point the whole site at the homepage. Each page
