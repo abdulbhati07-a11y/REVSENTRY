@@ -3,7 +3,6 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLenis } from '@/hooks/useLenis';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
@@ -22,8 +21,6 @@ import { Footer } from '@/components/sections/Footer';
 import { BRAND, NAV_LINKS } from '@/lib/constants';
 import { EASE } from '@/lib/animations';
 import { cn } from '@/lib/utils';
-
-if (typeof window !== 'undefined') gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Shared chrome for the standalone pages (about, how it works, pricing, login,
@@ -69,17 +66,28 @@ export function PageShell({
     // state, so scrolling never re-renders the tree. It lands on the pill, not
     // the header, because the header is now only an inset wrapper — the surface
     // that has to thicken is the capsule inside it.
+    //
+    // This was a ScrollTrigger with `end: 'max'`, which un-condensed the nav at
+    // the exact bottom of every inner page: at maximum scroll the trigger sits
+    // past its end, so `onToggle` fired false and the capsule went translucent
+    // again over the footer. A boundary comparison has no such edge, and the rAF
+    // keeps the write off the scroll thread.
     const pill = el.querySelector<HTMLElement>('.nav-pill');
-    const st = ScrollTrigger.create({
-      start: 'top -48',
-      end: 'max',
-      onToggle: (self) => {
-        if (pill) pill.dataset.scrolled = self.isActive ? 'true' : 'false';
-      },
-    });
+    let queued = false;
+    const sync = () => {
+      queued = false;
+      if (pill) pill.dataset.scrolled = window.scrollY > 48 ? 'true' : 'false';
+    };
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
-      st.kill();
+      window.removeEventListener('scroll', onScroll);
       gsap.set(el, { clearProps: 'all' });
     };
   }, []);
@@ -117,67 +125,70 @@ export function PageShell({
 /** Fixed header: brand, centre nav, CTA, and the read-progress hairline. */
 function PageHeader({ headerRef }: { headerRef: React.RefObject<HTMLElement> }) {
   return (
-    /* The capsule's inset lives on the header, and the padding is sized so the
-       pill's lower edge lands inside the 64px `main` already reserves below it. */
-    <header
-      ref={headerRef}
-      className="fixed inset-x-0 top-0 z-50 px-4 pt-2.5 sm:px-6 md:pt-3"
-    >
-      <nav
-        data-scrolled="false"
-        className="nav-pill mx-auto flex h-14 max-w-[1600px] items-center justify-between pl-5 pr-2 sm:pl-6 sm:pr-2.5 md:h-16"
-      >
-        <Link
-          href="/"
-          className="group display relative flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
-          data-cursor="expand"
-        >
-          <Logo />
-          {BRAND.name}
-          <span className="absolute -bottom-1 left-0 h-px w-0 bg-ember transition-[width] duration-500 ease-cinematic group-hover:w-full" />
-        </Link>
+    /* The header carries no padding of its own so the scrim behind the capsule
+       can span the full viewport. The inset that lifts the pill off the edges
+       lives on the wrapper inside, sized so the pill's lower edge lands within
+       the 64px `main` already reserves below it. */
+    <header ref={headerRef} className="fixed inset-x-0 top-0 z-50">
+      <div className="nav-scrim" aria-hidden />
 
-        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
-          {NAV_LINKS.map((link) => (
-            <li key={link.label}>
-              <SmartLink
-                href={link.href}
-                className="tech-label group relative inline-block whitespace-nowrap transition-colors duration-300 hover:text-bone"
+      <div className="px-4 pt-2.5 sm:px-6 md:pt-3">
+        <nav
+          data-scrolled="false"
+          className="nav-pill mx-auto flex h-14 max-w-[1600px] items-center justify-between pl-5 pr-2 sm:pl-6 sm:pr-2.5 md:h-16"
+        >
+          <Link
+            href="/"
+            className="group display relative flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
+            data-cursor="expand"
+          >
+            <Logo />
+            {BRAND.name}
+            <span className="absolute -bottom-1 left-0 h-px w-0 bg-ember transition-[width] duration-500 ease-cinematic group-hover:w-full" />
+          </Link>
+
+          <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
+            {NAV_LINKS.map((link) => (
+              <li key={link.label}>
+                <SmartLink
+                  href={link.href}
+                  className="tech-label group relative inline-block whitespace-nowrap transition-colors duration-300 hover:text-bone"
+                  data-cursor="expand"
+                >
+                  {link.label}
+                  {/* Hairline that draws in from the left on hover. */}
+                  <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-gradient-to-r from-ember to-ember-bright transition-[width] duration-500 ease-cinematic group-hover:w-full" />
+                </SmartLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Magnetic strength={0.12}>
+              <Link
+                href="/signup"
+                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
                 data-cursor="expand"
               >
-                {link.label}
-                {/* Hairline that draws in from the left on hover. */}
-                <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-gradient-to-r from-ember to-ember-bright transition-[width] duration-500 ease-cinematic group-hover:w-full" />
-              </SmartLink>
-            </li>
-          ))}
-        </ul>
+                {/* Ember wash that fills the pill from the left on hover. */}
+                <span className="absolute inset-0 -translate-x-full bg-ember/10 transition-transform duration-700 ease-cinematic group-hover:translate-x-0" />
+                <span className="tech-label relative text-bone group-hover:text-ember-bright">
+                  START FREE
+                </span>
+                <span className="relative text-ember-bright transition-transform duration-300 group-hover:translate-x-0.5">
+                  &rarr;
+                </span>
+              </Link>
+            </Magnetic>
+          </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Magnetic strength={0.12}>
-            <Link
-              href="/signup"
-              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
-              data-cursor="expand"
-            >
-              {/* Ember wash that fills the pill from the left on hover. */}
-              <span className="absolute inset-0 -translate-x-full bg-ember/10 transition-transform duration-700 ease-cinematic group-hover:translate-x-0" />
-              <span className="tech-label relative text-bone group-hover:text-ember-bright">
-                START FREE
-              </span>
-              <span className="relative text-ember-bright transition-transform duration-300 group-hover:translate-x-0.5">
-                &rarr;
-              </span>
-            </Link>
-          </Magnetic>
-        </div>
-
-        {/* Inside the capsule rather than welded under a full-width bar: with no
-            straight edge left to sit on, a full-bleed hairline would float in
-            space below the pill. It is inset past the end caps so it runs along
-            the flat part of the curve instead of being cut by it. */}
-        <ReadProgress />
-      </nav>
+          {/* Inside the capsule rather than welded under a full-width bar: with no
+              straight edge left to sit on, a full-bleed hairline would float in
+              space below the pill. It is inset past the end caps so it runs along
+              the flat part of the curve instead of being cut by it. */}
+          <ReadProgress />
+        </nav>
+      </div>
     </header>
   );
 }

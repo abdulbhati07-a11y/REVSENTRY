@@ -164,6 +164,23 @@ body {
 :where(.tech-label) {
   color: rgb(var(--bone-soft-rgb));
 }
+/* Zero specificity has one blind spot, and it is the one that matters most.
+   Preflight ships `a { color: inherit }`, which is (0,0,1) and so out-ranks
+   `:where(.tech-label)` outright - source order never enters into it. Every
+   tech-label that is an *anchor* therefore fell through to body's `--bone`, the
+   brightest text token, instead of the muted sage above: all five nav links and
+   the whole footer ran a step hot, and `hover:text-bone` on those links was a
+   no-op because the resting colour already equalled it. Anchors are where
+   tech-labels mostly live, so the fallback looked like it was working when it
+   was only ever reaching the handful that happen to be divs.
+
+   `a:where(.tech-label)` is the narrowest selector that repairs this: (0,0,1),
+   a tie with Preflight that this later rule takes on source order, and still
+   below any `text-*` utility - so `tech-label text-bone-mute` and friends keep
+   winning, as written. */
+a:where(.tech-label) {
+  color: rgb(var(--bone-soft-rgb));
+}
 
 /* ---------- Masked word reveal (GSAP) ---------- */
 .reveal-word {
@@ -338,6 +355,34 @@ body {
 }
 .glass-hair {
   border: 1px solid rgb(var(--bone-rgb) / 0.06);
+}
+
+/* ---------- Navigation scrim ----------
+   A soft fade of the page ground sitting behind the capsule. A floating nav
+   leaves a gap above itself and gutters either side of itself, so page content
+   keeps travelling through those openings and a line of text can arrive at the
+   viewport edge sliced in half. This dissolves content as it approaches the top
+   instead, which is the job the old full-bleed bar did simply by covering the
+   whole width.
+
+   It is deliberately not opaque all the way down. It only has to be strong
+   enough to swallow a hard cut at the edge, and every bit of opacity it keeps
+   over the capsule is glass the pill can no longer show — the landing hero puts
+   the 3D scene behind this, and that show-through is the point.
+
+   Sits inside the header and spans its full width, which is why the header
+   itself carries no padding: the pill's inset lives on a wrapper inside it. */
+.nav-scrim {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 112px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--ink-900-rgb) / 0.9) 0%,
+    rgb(var(--ink-900-rgb) / 0.55) 38%,
+    rgb(var(--ink-900-rgb) / 0) 100%
+  );
 }
 
 /* ---------- Floating navigation capsule ----------

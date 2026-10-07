@@ -24,52 +24,57 @@ export function Navbar() {
   }, [progress]);
 
   return (
-    /* The capsule's inset lives on the header rather than the nav: the padding
-       here is what lifts the pill off the viewport edges, and it is sized so the
-       pill's lower edge lands on the 64px the hero already clears. */
-    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-2.5 sm:px-6 md:pt-3">
-      <nav
-        data-scrolled={scrolled ? 'true' : 'false'}
-        className="nav-pill mx-auto flex h-14 max-w-[1600px] items-center justify-between pl-5 pr-2 sm:pl-6 sm:pr-2.5 md:h-16"
-      >
-        <SmartLink
-          href="/#hero"
-          className="display flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
-          data-cursor="expand"
+    /* The header carries no padding of its own so the scrim behind the capsule
+       can span the full viewport. The inset that lifts the pill off the edges
+       lives on the wrapper inside, sized so the pill's lower edge lands on the
+       64px the hero already clears. */
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div className="nav-scrim" aria-hidden />
+
+      <div className="px-4 pt-2.5 sm:px-6 md:pt-3">
+        <nav
+          data-scrolled={scrolled ? 'true' : 'false'}
+          className="nav-pill mx-auto flex h-14 max-w-[1600px] items-center justify-between pl-5 pr-2 sm:pl-6 sm:pr-2.5 md:h-16"
         >
-          <Logo />
-          {BRAND.name}
-        </SmartLink>
-
-        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
-          {NAV_LINKS.map((link) => (
-            <li key={link.label}>
-              <SmartLink
-                href={link.href}
-                className="tech-label whitespace-nowrap transition-colors duration-300 hover:text-bone"
-                data-cursor="expand"
-              >
-                {link.label}
-              </SmartLink>
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex items-center gap-2 sm:gap-3">
           <SmartLink
-            href="/signup"
-            className="group inline-flex items-center gap-2 rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
+            href="/#hero"
+            className="display flex items-center gap-2.5 text-base tracking-wider2 text-bone md:text-lg"
             data-cursor="expand"
           >
-            <span className="tech-label text-bone group-hover:text-ember-bright">
-              START FREE
-            </span>
-            <span className="text-ember-bright transition-transform duration-300 group-hover:translate-x-0.5">
-              →
-            </span>
+            <Logo />
+            {BRAND.name}
           </SmartLink>
-        </div>
-      </nav>
+
+          <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-9">
+            {NAV_LINKS.map((link) => (
+              <li key={link.label}>
+                <SmartLink
+                  href={link.href}
+                  className="tech-label whitespace-nowrap transition-colors duration-300 hover:text-bone"
+                  data-cursor="expand"
+                >
+                  {link.label}
+                </SmartLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <SmartLink
+              href="/signup"
+              className="group inline-flex items-center gap-2 rounded-full border border-bone/15 px-4 py-2 transition-colors duration-300 hover:border-ember/60"
+              data-cursor="expand"
+            >
+              <span className="tech-label text-bone group-hover:text-ember-bright">
+                START FREE
+              </span>
+              <span className="text-ember-bright transition-transform duration-300 group-hover:translate-x-0.5">
+                →
+              </span>
+            </SmartLink>
+          </div>
+        </nav>
+      </div>
     </header>
   );
 }
