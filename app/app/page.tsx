@@ -155,7 +155,7 @@ export default function AppPage() {
           >
             {statusLine.map((s) => (
               <div key={s.label} data-reveal-child className="flex flex-col">
-                <span className="tech-label text-[0.5rem] text-bone-mute">{s.label}</span>
+                <span className="tech-label text-bone-mute">{s.label}</span>
                 <span className="mt-1 text-sm text-ember-bright">{s.value}</span>
               </div>
             ))}

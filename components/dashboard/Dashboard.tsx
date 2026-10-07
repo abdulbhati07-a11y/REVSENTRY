@@ -144,7 +144,7 @@ export function Dashboard({
           </nav>
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="tech-label text-[0.5rem] text-bone-mute">SYSTEM STATUS</span>
+          <span className="tech-label text-bone-mute">SYSTEM STATUS</span>
           <span className="tech-label flex items-center gap-1.5 text-bone">
             <span className="h-1.5 w-1.5 rounded-full bg-ember animate-blink" />
             OPERATIONAL
@@ -167,7 +167,7 @@ export function Dashboard({
           <div className="hidden items-center gap-4 sm:flex">
             {statusLine.slice(1, 3).map((s) => (
               <div key={s.label} className="flex flex-col items-end">
-                <span className="tech-label text-[0.5rem] text-bone-mute">{s.label}</span>
+                <span className="tech-label text-bone-mute">{s.label}</span>
                 <span className="text-[0.7rem] text-ember-bright">{s.value}</span>
               </div>
             ))}
@@ -197,7 +197,7 @@ export function Dashboard({
                   {chartLabel ??
                     (hasSeries ? 'NET REVENUE · 30D' : view ? view.chartLabel : 'REVENUE VELOCITY · 30D')}
                 </span>
-                <span className="text-[0.65rem] text-ember-bright">
+                <span className="text-[0.6875rem] text-ember-bright">
                   {chartDelta ?? (hasSeries ? '—' : view ? view.chartDelta : '-8.4%')}
                 </span>
               </div>

@@ -63,7 +63,7 @@ export default function WelcomePage() {
 
             <Link
               href="/app"
-              className="mt-8 inline-flex items-center rounded-full border border-ember/40 bg-ember/15 px-5 py-2.5 text-[0.65rem] uppercase tracking-wider2 text-ember-bright transition-colors hover:bg-ember/25"
+              className="mt-8 inline-flex items-center rounded-full border border-ember/40 bg-ember/15 px-5 py-2.5 text-[0.6875rem] uppercase tracking-wider2 text-ember-bright transition-colors hover:bg-ember/25"
             >
               Go to dashboard
             </Link>

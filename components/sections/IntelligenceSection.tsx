@@ -63,7 +63,7 @@ export function IntelligenceSection() {
                         {i + 1}
                       </span>
                       <span className="display text-sm tracking-wider2 text-bone">{node}</span>
-                      <span className="ml-auto tech-label text-[0.5rem] text-bone-mute">
+                      <span className="ml-auto tech-label text-bone-mute">
                         {i === SIGNAL.chain.length - 1 ? 'IMPACT' : 'TRACING'}
                       </span>
                     </div>

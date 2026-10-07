@@ -32,7 +32,7 @@ export function SignalSection() {
       <div className="mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-bone/[0.06] sm:grid-cols-4">
         {STATUS_LINE.map((s) => (
           <div key={s.label} className="bg-bone/[0.015] p-4">
-            <TechnicalLabel className="text-[0.5rem] text-bone-mute">
+            <TechnicalLabel className="text-bone-mute">
               {s.label}
             </TechnicalLabel>
             <div className="mt-2 text-sm text-ember-bright">{s.value}</div>

@@ -42,10 +42,10 @@ export function SystemSection() {
       </GlassPanel>
 
       <div className="mt-4 flex items-center justify-between">
-        <TechnicalLabel className="text-[0.5rem] text-bone-mute">
+        <TechnicalLabel className="text-bone-mute">
           REVSENTRY OS · BUILD 4.8.0
         </TechnicalLabel>
-        <TechnicalLabel dot className="text-[0.5rem] text-bone-soft">
+        <TechnicalLabel dot className="text-bone-soft">
           LIVE ENVIRONMENT
         </TechnicalLabel>
       </div>

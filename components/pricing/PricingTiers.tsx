@@ -274,7 +274,7 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
                   onClick={() => setCycle(option)}
                   aria-pressed={cycle === option}
                   className={cn(
-                    'rounded-full px-4 py-2 text-[0.65rem] tracking-wider2 uppercase transition-colors',
+                    'rounded-full px-4 py-2 text-[0.6875rem] tracking-wider2 uppercase transition-colors',
                     cycle === option
                       ? 'bg-ember/15 text-ember-bright'
                       : 'text-bone-mute hover:text-bone-soft',
@@ -310,7 +310,7 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
                 <div className="flex items-center justify-between">
                   <span className="display text-lg tracking-wider2 text-bone">{tier.name}</span>
                   {tier.highlight && (
-                    <TechnicalLabel className="rounded-full border border-ember/40 px-2.5 py-1 text-[0.5rem] text-ember-bright">
+                    <TechnicalLabel className="rounded-full border border-ember/40 px-2.5 py-1 text-ember-bright">
                       MOST POPULAR
                     </TechnicalLabel>
                   )}

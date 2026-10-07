@@ -131,7 +131,7 @@ export default function AlertsPage() {
                     <div className="flex items-center gap-3">
                       <span
                         className={cn(
-                          'tech-label inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.5rem]',
+                          'tech-label inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5',
                           SEV[a.severity] ?? SEV.info,
                         )}
                       >
@@ -160,7 +160,7 @@ export default function AlertsPage() {
                     )}
                   </div>
                   <div className="shrink-0 text-right">
-                    <span className="tech-label block text-[0.5rem] text-bone-mute">
+                    <span className="tech-label block text-bone-mute">
                       {new Date(a.createdAt).toLocaleDateString()}
                     </span>
                     {a.confidence !== null && (
@@ -173,7 +173,7 @@ export default function AlertsPage() {
                     {a.channelsSent.map((c) => (
                       <span
                         key={c}
-                        className="tech-label text-[0.5rem] text-bone-mute"
+                        className="tech-label text-bone-mute"
                       >
                         SENT · {c.toUpperCase()}
                       </span>
