@@ -39,7 +39,12 @@ export function ConnectShopify() {
           type="text"
           placeholder="your-store.myshopify.com"
           className={cn(
-            'h-11 flex-1 rounded-md border border-bone/10 bg-bone/[0.02] px-3.5 text-sm text-bone',
+            // `flex-1` only from `sm` up. The form is a column below `sm`, and in
+            // a column the main axis is vertical — so `flex-1` would set
+            // flex-basis:0 on the *height*, overriding `h-11` and collapsing the
+            // field to its ~19px content height. Below `sm` the column's default
+            // align-items:stretch already fills the width, so nothing is lost.
+            'h-11 sm:flex-1 rounded-md border border-bone/10 bg-bone/[0.02] px-3.5 text-sm text-bone',
             'placeholder:text-bone-mute outline-none transition-colors',
             'focus:border-ember/50 focus:bg-bone/[0.03]',
           )}
