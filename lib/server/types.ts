@@ -36,8 +36,19 @@ export interface Store {
   id: string;
   userId: string;
   shopDomain: string;
-  /** Shopify Admin API access token (offline). */
+  /** Shopify Admin API access token (offline, expiring). */
   accessToken?: string;
+  /**
+   * Renews `accessToken`. Shopify rotates it on every refresh, so it is always
+   * written together with `tokenExpiresAt`.
+   *
+   * Absent on a store installed before Shopify retired non-expiring offline
+   * tokens. That row's permanent token is refused by the Admin API, so it needs
+   * a reconnect rather than a refresh — nothing here can upgrade it.
+   */
+  refreshToken?: string;
+  /** When `accessToken` stops being accepted (ISO). Absent for a legacy token. */
+  tokenExpiresAt?: string;
   installedAt?: string;
   /** Detection sensitivity: percentage drop that trips an alert. */
   dropThresholdPct: number;

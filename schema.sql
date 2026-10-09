@@ -31,10 +31,23 @@ create table if not exists stores (
   id                    text primary key,
   user_id               text not null references users(id) on delete cascade,
   shop_domain           text not null unique,
-  access_token          text,                     -- Shopify offline token
+  access_token          text,                     -- Shopify offline token (expiring)
+  refresh_token         text,                     -- renews it; rotates on every use
+  token_expires_at      timestamptz,              -- when access_token stops working
   installed_at          timestamptz,
   drop_threshold_pct    integer not null default 12
 );
+
+-- Shopify retired non-expiring offline access tokens and the Admin API now
+-- refuses them outright, so these two columns are what keep ingestion alive: the
+-- access token lasts about an hour and the refresh token renews it for 90 days.
+-- A database created before them already has stores rows, and `create table if
+-- not exists` is a no-op on a table that exists — so they are added in place.
+--
+-- A row with neither set holds a pre-migration permanent token, which Shopify
+-- rejects. Nothing can upgrade it in place; its merchant has to reconnect.
+alter table stores add column if not exists refresh_token text;
+alter table stores add column if not exists token_expires_at timestamptz;
 
 create index if not exists stores_user_id_idx on stores(user_id);
 

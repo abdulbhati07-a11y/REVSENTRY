@@ -115,7 +115,38 @@ local work.
    ingestion on it, so a revoked token both stops all Admin API calls and flips
    the dashboard to "Not connected". Without this, a merchant who removed the app
    would keep being swept daily against a dead token.
-6. **API version.** `SHOPIFY_API_VERSION` defaults to a current stable release
+6. **Tokens expire, and the app renews them itself.** Shopify retired non-expiring
+   offline access tokens; the Admin API now answers every call made with one
+   `403 Non-expiring access tokens are no longer accepted`. The install therefore
+   asks for an **expiring** token (`expiring: 1` in the exchange) and stores the
+   `refresh_token` and expiry alongside it — `stores.refresh_token` and
+   `stores.token_expires_at`, added by `schema.sql`.
+
+   The access token lasts about an hour and the refresh token 90 days. Renewal is
+   centralised in `adminRest` (`lib/server/shopify.ts`), which every Admin API
+   call goes through: it refreshes five minutes ahead of expiry, and retries once
+   on a `401` in case the token was revoked early. Refreshing **rotates** the
+   refresh token, so the new pair is always written back before the call
+   proceeds — a refresh token that is used without being stored is a store that
+   stops working an hour later.
+
+   Two consequences worth knowing:
+
+   - **A store connected before this change cannot be repaired, only
+     reconnected.** Its permanent token has no refresh token to renew with, so
+     it returns `403` forever. Nothing upgrades it in place — the merchant has to
+     run **Connect Shopify** again, which issues a fresh expiring pair over the
+     same row and keeps the metric history.
+   - **After 90 days of inactivity the refresh token lapses** and the store needs
+     reconnecting too. The daily sweep keeps it warm, so this only bites a store
+     whose owner row is skipped *and* whose sweep is not running at all.
+
+   A failed ingestion is reported, not swallowed: `runPipeline` catches the error
+   so detection still runs on data already stored, but returns it as
+   `ingestError`, which the sweep prints per store. Without it a refused token
+   looks exactly like a store with no orders — the failure mode that let this go
+   unnoticed.
+7. **API version.** `SHOPIFY_API_VERSION` defaults to a current stable release
    (`lib/server/env.ts`). Shopify ships a new stable version each quarter
    (Jan/Apr/Jul/Oct) and supports each for at least 12 months, so the default
    wants revisiting roughly once a year. A retired version does not error — calls

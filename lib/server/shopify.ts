@@ -5,7 +5,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from './env';
-import { upsertMetrics } from './db';
+import { upsertMetrics, updateStore } from './db';
 import type { MetricPoint, Store } from './types';
 
 /** Build the OAuth authorization URL to redirect a merchant to. */
@@ -54,20 +54,172 @@ function safeEqualHex(a: string, b: string): boolean {
   return ba.length === bb.length && timingSafeEqual(ba, bb);
 }
 
-/** Exchange an OAuth code for a permanent offline access token. */
-export async function exchangeToken(shop: string, code: string): Promise<string> {
-  const res = await fetch(`https://${shop}/admin/oauth/access_token`, {
+/** The Shopify OAuth token endpoint. Every grant — code and refresh — posts here. */
+function tokenEndpoint(shop: string): string {
+  return `https://${shop}/admin/oauth/access_token`;
+}
+
+/**
+ * A token pair from the token endpoint.
+ *
+ * `accessToken` is always present. The other two are absent when Shopify answers
+ * with a legacy non-expiring token, which is why they are optional rather than
+ * assumed: a store holding one of those is exactly the store that needs
+ * reconnecting, and this shape is what makes that state representable.
+ */
+export interface OfflineToken {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt?: string;
+}
+
+interface TokenResponse {
+  access_token?: string;
+  expires_in?: number;
+  refresh_token?: string;
+}
+
+/** Read a token-endpoint body into the shape the repository stores. */
+function readToken(json: TokenResponse): OfflineToken {
+  if (!json.access_token) throw new Error('Shopify token response contained no access_token');
+  const token: OfflineToken = { accessToken: json.access_token };
+  if (json.refresh_token) token.refreshToken = json.refresh_token;
+  // Read the lifetime Shopify reports rather than assuming its ~1 hour, which is
+  // what its own docs ask for and what keeps this correct if the value changes.
+  if (typeof json.expires_in === 'number' && json.expires_in > 0) {
+    token.expiresAt = new Date(Date.now() + json.expires_in * 1000).toISOString();
+  }
+  return token;
+}
+
+/**
+ * Exchange an OAuth code for an **expiring** offline access token.
+ *
+ * `expiring: 1` is what asks for one. Without it Shopify issues the legacy
+ * permanent token, and the Admin API now answers every call made with one:
+ *
+ *   [API] Non-expiring access tokens are no longer accepted for the Admin API.
+ *
+ * That is the failure this parameter fixes — a store that installed cleanly,
+ * showed as connected, and silently ingested nothing for its whole life. Asking
+ * for an expiring token is also what makes the response carry the
+ * `refresh_token` below, without which the store would work for an hour and
+ * then stop.
+ */
+export async function exchangeToken(shop: string, code: string): Promise<OfflineToken> {
+  const res = await fetch(tokenEndpoint(shop), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       client_id: env.shopify.apiKey,
       client_secret: env.shopify.apiSecret,
       code,
+      expiring: 1,
     }),
   });
   if (!res.ok) throw new Error(`Shopify token exchange failed: ${res.status}`);
-  const json = (await res.json()) as { access_token: string };
-  return json.access_token;
+  return readToken((await res.json()) as TokenResponse);
+}
+
+/**
+ * Renew an expiring offline token.
+ *
+ * Refresh tokens last 90 days and rotate on every use, so the pair this returns
+ * must be persisted before anything else depends on it — `saveOfflineToken`
+ * does that, and is the only caller.
+ *
+ * A 401 means the refresh token itself is spent: expired, revoked, or the app
+ * was uninstalled. Retrying cannot help and the merchant has to reconnect, so
+ * the error names that instead of leaving a bare status code in the sweep log.
+ */
+export async function refreshAccessToken(store: Store): Promise<OfflineToken> {
+  if (!store.refreshToken) {
+    throw new Error(`Shopify refresh unavailable for ${store.shopDomain}: no refresh token stored`);
+  }
+  const res = await fetch(tokenEndpoint(store.shopDomain), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      client_id: env.shopify.apiKey!,
+      client_secret: env.shopify.apiSecret!,
+      refresh_token: store.refreshToken,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(
+      `Shopify token refresh failed for ${store.shopDomain}: ${res.status}` +
+        (res.status === 401 ? ' — refresh token expired or revoked, reconnect the store' : ''),
+    );
+  }
+  return readToken((await res.json()) as TokenResponse);
+}
+
+/** Renew this long before expiry, so a token cannot lapse mid-request. */
+const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+
+/**
+ * Persist a refreshed pair, on the row and on the in-flight `store` object so
+ * the rest of this pass keeps using the new credentials.
+ */
+async function saveOfflineToken(store: Store, token: OfflineToken): Promise<void> {
+  store.accessToken = token.accessToken;
+  if (token.refreshToken) store.refreshToken = token.refreshToken;
+  if (token.expiresAt) store.tokenExpiresAt = token.expiresAt;
+  await updateStore(store.id, {
+    accessToken: store.accessToken,
+    refreshToken: store.refreshToken,
+    tokenExpiresAt: store.tokenExpiresAt,
+  });
+}
+
+/**
+ * Renew the access token when it is close to expiry.
+ *
+ * A store with no recorded expiry is left alone: it holds either a legacy
+ * permanent token or none at all, so there is no expiry to schedule against and
+ * no refresh token to renew with. Those are refused by the Admin API anyway,
+ * and `adminRest` below is what surfaces that.
+ */
+async function ensureFreshToken(store: Store): Promise<void> {
+  if (!store.refreshToken || !store.tokenExpiresAt) return;
+  const expiresAt = Date.parse(store.tokenExpiresAt);
+  if (!Number.isFinite(expiresAt) || expiresAt - Date.now() > REFRESH_MARGIN_MS) return;
+  await saveOfflineToken(store, await refreshAccessToken(store));
+}
+
+/** One Admin API call with whatever token the store currently holds. */
+function adminFetch(store: Store, path: string, init?: RequestInit): Promise<Response> {
+  return fetch(`https://${store.shopDomain}/admin/api/${env.shopify.apiVersion}/${path}`, {
+    ...init,
+    headers: {
+      'X-Shopify-Access-Token': store.accessToken!,
+      'Content-Type': 'application/json',
+      ...(init?.headers as Record<string, string> | undefined),
+    },
+  });
+}
+
+/**
+ * One authenticated Admin API request, renewing the token when it needs it.
+ *
+ * Every Admin API call in this module goes through here — ingestion and webhook
+ * registration alike — which is the point: the token is renewed in one place
+ * rather than in each caller, so a path added later cannot forget to.
+ */
+async function adminRequest(store: Store, path: string, init?: RequestInit): Promise<Response> {
+  await ensureFreshToken(store);
+
+  const send = () => adminFetch(store, path, init);
+  const res = await send();
+  if (res.status !== 401 || !store.refreshToken) return res;
+
+  // Died earlier than its recorded expiry — revoked, or a clock we disagree
+  // with. One refresh and one retry, never a loop: a second 401 means the
+  // refresh token is gone too, and that is `refreshAccessToken`'s error to
+  // explain rather than something to keep retrying here.
+  await saveOfflineToken(store, await refreshAccessToken(store));
+  return send();
 }
 
 /**
@@ -79,10 +231,7 @@ async function adminRest<T>(
   store: Store,
   path: string,
 ): Promise<{ data: T; link: string | null }> {
-  const res = await fetch(
-    `https://${store.shopDomain}/admin/api/${env.shopify.apiVersion}/${path}`,
-    { headers: { 'X-Shopify-Access-Token': store.accessToken!, 'Content-Type': 'application/json' } },
-  );
+  const res = await adminRequest(store, path);
   if (!res.ok) throw new Error(`Shopify Admin API ${path} → ${res.status}`);
   return { data: (await res.json()) as T, link: res.headers?.get('link') ?? null };
 }
@@ -137,17 +286,10 @@ export async function registerWebhooks(store: Store): Promise<string[]> {
 
   for (const topic of WEBHOOK_TOPICS) {
     try {
-      const res = await fetch(
-        `https://${store.shopDomain}/admin/api/${env.shopify.apiVersion}/webhooks.json`,
-        {
-          method: 'POST',
-          headers: {
-            'X-Shopify-Access-Token': store.accessToken!,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ webhook: { topic, address, format: 'json' } }),
-        },
-      );
+      const res = await adminRequest(store, 'webhooks.json', {
+        method: 'POST',
+        body: JSON.stringify({ webhook: { topic, address, format: 'json' } }),
+      });
       // 201 created, or 422 when it already exists — both mean "subscribed".
       // Anything else is a real refusal, most often the 403 Shopify returns for
       // orders/* and refunds/* until the app is approved for protected customer

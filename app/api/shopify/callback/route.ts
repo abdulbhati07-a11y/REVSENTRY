@@ -2,7 +2,13 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { configured } from '@/lib/server/env';
 import { getCurrentUser } from '@/lib/server/auth';
-import { normalizeShop, verifyOAuthHmac, exchangeToken, registerWebhooks } from '@/lib/server/shopify';
+import {
+  normalizeShop,
+  verifyOAuthHmac,
+  exchangeToken,
+  registerWebhooks,
+  type OfflineToken,
+} from '@/lib/server/shopify';
 import { findStoreByDomain, newId, upsertStore } from '@/lib/server/db';
 import { ingestOrders } from '@/lib/server/shopify';
 import type { Store } from '@/lib/server/types';
@@ -56,9 +62,9 @@ export async function GET(req: Request) {
   // Shopify rejecting the code — expired, already redeemed, or issued against
   // different credentials — is an expected outcome rather than a crash. Left
   // uncaught it surfaced as a raw 500 with nothing to act on.
-  let accessToken: string;
+  let token: OfflineToken;
   try {
-    accessToken = await exchangeToken(shop, code);
+    token = await exchangeToken(shop, code);
   } catch {
     return NextResponse.json(
       { error: 'Could not complete the Shopify install.' },
@@ -70,7 +76,14 @@ export async function GET(req: Request) {
     id: existing?.id ?? newId(),
     userId: user.id,
     shopDomain: shop,
-    accessToken,
+    accessToken: token.accessToken,
+    // The refresh pair has to be stored with the access token, not after it.
+    // Shopify's offline token now lives about an hour; a row that keeps only the
+    // access token starts returning 403 with nothing on it able to renew, which
+    // is precisely how this install path used to fail — silently, for the whole
+    // life of the store.
+    refreshToken: token.refreshToken,
+    tokenExpiresAt: token.expiresAt,
     installedAt: new Date().toISOString(),
     dropThresholdPct: existing?.dropThresholdPct ?? 12,
   };

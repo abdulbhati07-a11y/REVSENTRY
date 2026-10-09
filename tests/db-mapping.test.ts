@@ -166,6 +166,8 @@ const FULL_STORE: Store = {
   userId: 'u-1',
   shopDomain: 'alpha.myshopify.com',
   accessToken: 'shpat_test_token',
+  refreshToken: 'shprt_test_refresh_token',
+  tokenExpiresAt: '2026-01-02T01:00:00.000Z',
   installedAt: '2026-01-02T00:00:00.000Z',
   dropThresholdPct: 18,
 };
@@ -175,6 +177,8 @@ const STORE_ROW: Row = {
   user_id: 'u-1',
   shop_domain: 'alpha.myshopify.com',
   access_token: 'shpat_test_token',
+  refresh_token: 'shprt_test_refresh_token',
+  token_expires_at: '2026-01-02T01:00:00.000Z',
   installed_at: '2026-01-02T00:00:00.000Z',
   drop_threshold_pct: 18,
 };
@@ -364,17 +368,26 @@ describe('repository mapping — stores', () => {
     expect(sentBody('PATCH', 'stores')).toEqual({ drop_threshold_pct: 30 });
   });
 
-  it('revokes a store by nulling access_token and leaves the row in place', async () => {
+  it('revokes a store by nulling its whole token set and leaves the row in place', async () => {
     // A copy — the fake PostgREST applies PATCH in place, and STORE_ROW is
     // shared with the read-only tests above.
     seed('stores', [{ ...STORE_ROW }]);
 
     const store = await db.disconnectStore('s-1');
 
-    expect(sentBody('PATCH', 'stores')).toEqual({ access_token: null });
+    // The refresh token goes too: Shopify revokes it on uninstall, so keeping it
+    // would leave a dead credential on the row and a stale expiry that still
+    // reads as a live connection.
+    expect(sentBody('PATCH', 'stores')).toEqual({
+      access_token: null,
+      refresh_token: null,
+      token_expires_at: null,
+    });
     // The row survives so the metric history is kept for a reinstall.
     expect(tables.get('stores')).toHaveLength(1);
     expect(store!.accessToken).toBeUndefined();
+    expect(store!.refreshToken).toBeUndefined();
+    expect(store!.tokenExpiresAt).toBeUndefined();
   });
 
   it('reports no store when disconnecting an id that does not exist', async () => {

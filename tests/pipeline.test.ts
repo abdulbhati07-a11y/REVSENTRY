@@ -355,3 +355,48 @@ describe('pipeline — alert de-duplication', () => {
     expect(alerts.map((a) => a.metric)).not.toContain('revenue');
   });
 });
+
+/* ==================== a failed ingest is reported, not hidden ============== */
+
+describe('pipeline — ingestion failures are surfaced', () => {
+  /** Shopify configured, so ingestion is attempted rather than skipped. */
+  function bootShopify(): void {
+    resetEnv({
+      NODE_ENV: 'test',
+      SHOPIFY_API_KEY: 'test-only-shopify-api-key',
+      SHOPIFY_API_SECRET: 'test-only-shopify-api-secret',
+    });
+  }
+
+  it('names the failure and still detects on the data already stored', async () => {
+    // Shopify configured with the Admin API refusing the token — the production
+    // shape of a non-expiring offline token, which is what this suite's sibling
+    // (shopify-token.test.ts) exists to prevent.
+    bootShopify();
+    mockFetch(() => ({
+      status: 403,
+      body: { errors: 'Non-expiring access tokens are no longer accepted' },
+    }));
+    const store = await seed({ accessToken: 'shpat_permanent' });
+    const { runPipeline } = await import('@/lib/server/pipeline');
+
+    const result = await runPipeline(store);
+
+    // `ingestedDays: 0` on its own is byte-identical to a store with no orders,
+    // and reporting only that is how a total ingestion outage stayed invisible
+    // for the life of the store. The reason travels with it now.
+    expect(result.ingestedDays).toBe(0);
+    expect(result.ingestError).toMatch(/Shopify Admin API .* → 403/);
+    // Ingestion failing must not stop detection on data already stored.
+    expect(result.signals).toBeGreaterThan(0);
+  });
+
+  it('reports nothing when ingestion succeeds', async () => {
+    bootShopify();
+    mockFetch(() => ({ body: { orders: [] } }));
+    const store = await seed({ accessToken: 'shpat_live' });
+    const { runPipeline } = await import('@/lib/server/pipeline');
+
+    expect((await runPipeline(store)).ingestError).toBeUndefined();
+  });
+});

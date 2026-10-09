@@ -24,6 +24,17 @@ export interface PipelineResult {
   signals: number;
   alerts: Alert[];
   /**
+   * Why ingestion failed, when it did.
+   *
+   * Ingestion is best-effort: a failure must not block detection on data already
+   * stored, so it is caught rather than thrown. It must not vanish either. A
+   * swallowed failure reported as `ingestedDays: 0`, which is byte-identical to
+   * a store that simply had no orders — and that is exactly how every Shopify
+   * Admin API call being refused for months stayed invisible. Reported here
+   * instead, so the sweep names the store and the reason.
+   */
+  ingestError?: string;
+  /**
    * Set when detection was deliberately not run, so a caller can tell "looked
    * and found nothing" apart from "did not look". Without it the sweep's JSON
    * response would report `signals: 0` for a store that was skipped, which
@@ -34,11 +45,14 @@ export interface PipelineResult {
 
 export async function runPipeline(store: Store): Promise<PipelineResult> {
   let ingestedDays = 0;
+  let ingestError: string | undefined;
   if (configured.shopify && store.accessToken) {
     try {
       ingestedDays = await ingestOrders(store);
-    } catch {
-      // ingestion failure shouldn't block detection on existing data
+    } catch (err) {
+      // ingestion failure shouldn't block detection on existing data — but it is
+      // reported, not discarded. See PipelineResult.ingestError.
+      ingestError = err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -60,7 +74,7 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
   // writing one to the table would only make /alerts claim a history the
   // account has not paid for.
   if (!hasPaidAccess(user)) {
-    return { ingestedDays, signals: 0, alerts: [], skipped: 'not-entitled' };
+    return { ingestedDays, signals: 0, alerts: [], ingestError, skipped: 'not-entitled' };
   }
 
   const points = await getMetrics(store.id);
@@ -101,5 +115,5 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
     created.push(alert);
   }
 
-  return { ingestedDays, signals: signals.length, alerts: created };
+  return { ingestedDays, signals: signals.length, alerts: created, ingestError };
 }

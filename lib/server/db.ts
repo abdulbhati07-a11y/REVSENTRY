@@ -122,6 +122,10 @@ function toStore(r: Row): Store {
     userId: String(r.user_id),
     shopDomain: String(r.shop_domain),
     accessToken: str(r.access_token),
+    refreshToken: str(r.refresh_token),
+    tokenExpiresAt: r.token_expires_at
+      ? new Date(String(r.token_expires_at)).toISOString()
+      : undefined,
     installedAt: r.installed_at ? new Date(String(r.installed_at)).toISOString() : undefined,
     dropThresholdPct: num(r.drop_threshold_pct, 12),
   };
@@ -133,6 +137,8 @@ function storeRow(s: Partial<Store>): Row {
   if (s.userId !== undefined) r.user_id = s.userId;
   if (s.shopDomain !== undefined) r.shop_domain = s.shopDomain;
   if (s.accessToken !== undefined) r.access_token = s.accessToken || null;
+  if (s.refreshToken !== undefined) r.refresh_token = s.refreshToken || null;
+  if (s.tokenExpiresAt !== undefined) r.token_expires_at = s.tokenExpiresAt || null;
   if (s.installedAt !== undefined) r.installed_at = s.installedAt || null;
   if (s.dropThresholdPct !== undefined) r.drop_threshold_pct = s.dropThresholdPct;
   return r;
@@ -304,16 +310,26 @@ export async function updateStore(id: string, patch: Partial<Store>): Promise<St
  * /api/auth/me) and `runPipeline` gates ingestion on it, so nulling the token
  * both stops every Admin API call and flips the dashboard to "Not connected" —
  * while keeping the metric history in case the merchant reinstalls.
+ *
+ * The refresh token goes with it. Shopify revokes it on uninstall, so leaving it
+ * behind would keep a dead credential on the row and let a stale expiry look
+ * like a live connection.
  */
 export async function disconnectStore(id: string): Promise<Store | undefined> {
   if (remote()) {
-    const row = await pgUpdate<Row>('stores', { id: `eq.${id}` }, { access_token: null });
+    const row = await pgUpdate<Row>(
+      'stores',
+      { id: `eq.${id}` },
+      { access_token: null, refresh_token: null, token_expires_at: null },
+    );
     return row ? toStore(row) : undefined;
   }
   const db = load();
   const s = db.stores.find((x) => x.id === id);
   if (!s) return undefined;
   s.accessToken = undefined;
+  s.refreshToken = undefined;
+  s.tokenExpiresAt = undefined;
   persist();
   return s;
 }
