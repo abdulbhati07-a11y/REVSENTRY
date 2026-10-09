@@ -205,20 +205,59 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
     };
   }, [ready, cycle, country, priced]);
 
+  /**
+   * Open Paddle Checkout — for a signed-in visitor only.
+   *
+   * The `userId` sent as checkout custom data is the only thing that lets the
+   * webhook match a payment back to an account (see `resolveUser` in
+   * lib/server/paddle.ts). Without it there is nothing to match on: the customer
+   * id has not been stored against any account yet, and the webhook has no email
+   * fallback. A signed-out purchase is therefore charged and then silently
+   * dropped — the customer pays and is granted nothing, with no way to recover
+   * it afterwards. A session is a precondition for checkout, not an extra.
+   *
+   * The identity is re-read here rather than trusted from state, because the
+   * mount probe may not have answered yet. Sending a signed-in visitor to
+   * /signup purely because of that race would be its own bug.
+   */
   const subscribe = useCallback(
-    (tier: Tier) => {
-      if (!window.Paddle || !tier.priceId) {
+    async (tier: Tier) => {
+      if (!tier.priceId) {
         router.push('/signup');
         return;
       }
+
+      let accountId = userId;
+      let accountEmail = email;
+      if (!accountId) {
+        try {
+          const res = await fetch('/api/auth/me', { credentials: 'include' });
+          const account = (await res.json())?.user;
+          if (typeof account?.id === 'string' && account.id) {
+            accountId = account.id;
+            if (typeof account.email === 'string') accountEmail = account.email;
+            setUserId(accountId);
+            if (accountEmail) setEmail(accountEmail);
+          }
+        } catch {
+          // Offline or a failed probe — handled exactly like a signed-out
+          // visitor below, which is the safe direction to fail in.
+        }
+      }
+
+      if (!accountId || !window.Paddle) {
+        router.push('/signup');
+        return;
+      }
+
       window.Paddle.Checkout.open({
         items: [{ priceId: tier.priceId[cycle], quantity: 1 }],
-        ...(email ? { customer: { email } } : {}),
+        ...(accountEmail ? { customer: { email: accountEmail } } : {}),
         // Links the Paddle customer to our account before any payment exists.
         // Paddle copies custom data onto the created subscription and echoes it
         // on every later event, so the webhook can resolve the account exactly
         // rather than guessing from the customer id.
-        ...(userId ? { customData: { userId } } : {}),
+        customData: { userId: accountId },
         settings: {
           displayMode: 'overlay',
           variant: 'one-page',
@@ -349,7 +388,9 @@ export default function PricingTiers({ tiers, clientToken, environment, country 
 
                 <div className="mt-8">
                   <MagneticButton
-                    onClick={() => (tier.priceId ? subscribe(tier) : router.push('/signup'))}
+                    onClick={() => {
+                      void (tier.priceId ? subscribe(tier) : router.push('/signup'));
+                    }}
                     variant={tier.highlight ? 'solid' : 'ghost'}
                     strength={0.3}
                     className="w-full"
