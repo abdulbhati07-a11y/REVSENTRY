@@ -218,6 +218,9 @@ describe('GET /api/detect — Vercel Cron verb', () => {
   it('runs the same authenticated sweep as POST with the correct bearer', async () => {
     const { calls } = mockFetch(() => ({ body: [] }));
     bootEnv({ CRON_SECRET: 'test-only-cron-secret' });
+    // Monitoring is gated on entitlement, so the owner has to be a paying
+    // account for the sweep to reach detection at all.
+    await seedUser({ plan: 'GROWTH', subscriptionStatus: 'active' });
     await seedStoreWithDrop();
     const { GET, POST } = await import('@/app/api/detect/route');
 
@@ -273,7 +276,25 @@ describe('GET /api/detect — Vercel Cron verb', () => {
           ? { status: 201, body: [JSON.parse(String(init.body))] }
           : { body: [] };
       }
-      return { body: [] }; // users lookup — no owner row
+      if (url.includes('/rest/v1/users')) {
+        // Detection is gated on entitlement, so the healthy store's owner has to
+        // be a paying account for this test to be about error isolation at all.
+        // `s-bad` never gets this far — its metric read fails first.
+        return {
+          body: [
+            {
+              id: 'owner-s-ok',
+              email: 'owner@example.test',
+              password_hash: 'salt:hash',
+              store_name: 'OK Store',
+              created_at: '2026-01-01T00:00:00.000Z',
+              plan: 'GROWTH',
+              subscription_status: 'active',
+            },
+          ],
+        };
+      }
+      return { body: [] };
     });
 
     bootEnv({ CRON_SECRET: 'test-only-cron-secret', ...TEST_SUPABASE_ENV });
@@ -373,7 +394,45 @@ describe('authenticated routes — signed in', () => {
 
     const res = await GET();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ alerts: [], connected: false });
+    // `seedUser` defaults to subscriptionStatus 'none' with no plan, so this is
+    // also the gate's shape: an unentitled account is told so, and its alert
+    // history is withheld rather than returned empty-but-unexplained.
+    expect(await res.json()).toEqual({ alerts: [], connected: false, entitled: false });
+  });
+
+  it('/api/alerts reports an entitled account as entitled', async () => {
+    await seedUser({ plan: 'GROWTH', subscriptionStatus: 'active' });
+    await signIn('user-a');
+    const { GET } = await import('@/app/api/alerts/route');
+
+    expect(await (await GET()).json()).toEqual({
+      alerts: [],
+      connected: false,
+      entitled: true,
+    });
+  });
+
+  it('/api/alerts reports a lapsed account with a store as paused, not empty', async () => {
+    const db = await import('@/lib/server/db');
+    await seedUser({ plan: 'GROWTH', subscriptionStatus: 'canceled' });
+    await db.upsertStore({
+      id: 'store-a',
+      userId: 'user-a',
+      shopDomain: 'alpha.myshopify.com',
+      accessToken: 'shpat_still_installed',
+      dropThresholdPct: 12,
+    });
+    await signIn('user-a');
+    const { GET } = await import('@/app/api/alerts/route');
+
+    // Still installed, no longer paying: connected stays true (the merchant has
+    // not uninstalled) while entitled is false. /alerts branches on exactly this
+    // pair to say monitoring is paused rather than show an empty log.
+    expect(await (await GET()).json()).toEqual({
+      alerts: [],
+      connected: true,
+      entitled: false,
+    });
   });
 
   it('/api/account returns the caller own settings', async () => {

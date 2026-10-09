@@ -194,6 +194,18 @@ apart. It runs the full ingest → detect → analyze → alert pipeline for eve
 connected store, guarded by `Authorization: Bearer $CRON_SECRET`. `POST` is the
 verb for custom schedulers; **Vercel Cron calls `GET`**, which is why both exist.
 
+**Detection is the paid product, so the sweep is gated on entitlement.** Inside
+`runPipeline`, ingestion runs for every connected store — that is what keeps the
+dashboard (a surface that stays free) showing real numbers — while detection,
+analysis and delivery run only when `hasPaidAccess` is true for the store's owner
+(`lib/server/entitlements.ts`: status `active` or `trialing`). A store whose owner
+is unentitled, or whose owner row cannot be resolved at all, is reported in the
+sweep JSON with `skipped: "not-entitled"` rather than the misleading
+`signals: 0` a silently-skipped store would otherwise produce. The same gate
+applies to the Shopify webhooks, since they call the same `runPipeline`. Alert
+history is withheld from an unentitled account by `/api/alerts`, and `/alerts`
+says monitoring is paused rather than rendering an empty log.
+
 ```bash
 node scripts/gen-secret.mjs        # use for CRON_SECRET too
 ```

@@ -43,6 +43,9 @@ export default function AlertsPage() {
   const router = useRouter();
   const [alerts, setAlerts] = useState<AlertRow[] | null>(null);
   const [connected, setConnected] = useState(true);
+  // Optimistic until the server says otherwise: a paywall is never invented out
+  // of a missing field, so an older response shape renders exactly as before.
+  const [entitled, setEntitled] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -54,16 +57,22 @@ export default function AlertsPage() {
         }
         return r.json();
       })
-      .then((d: { alerts: AlertRow[]; connected: boolean } | null) => {
+      .then((d: { alerts: AlertRow[]; connected: boolean; entitled?: boolean } | null) => {
         if (!alive || !d) return;
         setAlerts(d.alerts);
         setConnected(d.connected);
+        setEntitled(d.entitled !== false);
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, [router]);
+
+  // Monitoring runs only for an entitled account (see /api/alerts). Said out
+  // loud rather than shown as an empty log: "no alerts yet" and "not looking"
+  // are different facts, and only one of them is true here.
+  const paused = !entitled && connected;
 
   return (
     <PageShell showFooter={false} className="pb-24">
@@ -94,7 +103,27 @@ export default function AlertsPage() {
             <p className="text-sm text-bone-mute">Loading…</p>
           )}
 
-          {alerts !== null && alerts.length === 0 && (
+          {/* Newest state, and deliberately checked before the empty log: the
+              server returns no alerts for a paused account, so without this the
+              panel below would claim REVSENTRY is watching when it is not. */}
+          {paused && (
+            <GlassPanel accent className="p-8 text-center">
+              <p className="text-sm text-bone-soft">
+                Monitoring is paused — this account has no active plan, so REVSENTRY
+                is not sweeping this store and no new drops are being detected or
+                alerted. Resubscribe and detection resumes on the next sweep.
+              </p>
+              <Link
+                href="/pricing"
+                className="mt-4 inline-flex text-sm text-ember-bright hover:text-ember-bright"
+                data-cursor="expand"
+              >
+                See plans →
+              </Link>
+            </GlassPanel>
+          )}
+
+          {alerts !== null && alerts.length === 0 && !paused && (
             <GlassPanel accent className="p-8 text-center">
               <p className="text-sm text-bone-soft">
                 {connected

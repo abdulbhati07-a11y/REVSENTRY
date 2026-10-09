@@ -2,6 +2,10 @@
  * Detection pipeline: ingest → detect → analyze → alert. Shared by the cron
  * endpoint (/api/detect) and Shopify webhooks. De-dupes alerts so a persistent
  * drop doesn't re-fire every run (one alert per metric per 6h).
+ *
+ * Detection is the paid product. Both entry points reach the entitlement gate
+ * below rather than checking for themselves, so the sweep and the webhooks
+ * cannot drift into disagreeing about who is entitled.
  */
 
 import { configured } from './env';
@@ -9,7 +13,7 @@ import { findUserById, getMetrics, insertAlert, newId, recentAlertExists } from 
 import { detectDrops } from './detection';
 import { analyzeCause } from './ai';
 import { dispatchAlert } from './alerts';
-import { entitledPlan } from './entitlements';
+import { entitledPlan, hasPaidAccess } from './entitlements';
 import { ingestOrders } from './shopify';
 import type { Alert, Store } from './types';
 
@@ -19,6 +23,13 @@ export interface PipelineResult {
   ingestedDays: number;
   signals: number;
   alerts: Alert[];
+  /**
+   * Set when detection was deliberately not run, so a caller can tell "looked
+   * and found nothing" apart from "did not look". Without it the sweep's JSON
+   * response would report `signals: 0` for a store that was skipped, which
+   * reads as a clean day rather than a paused one.
+   */
+  skipped?: 'not-entitled';
 }
 
 export async function runPipeline(store: Store): Promise<PipelineResult> {
@@ -31,9 +42,29 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
     }
   }
 
+  const user = await findUserById(store.userId);
+
+  // Monitoring — detection, analysis and delivery — is what the plans sell, so
+  // it stops here for an account that is not entitled. Ingestion above is left
+  // free on purpose: it is what keeps the dashboard, a surface that stays free,
+  // showing real numbers rather than an empty one, and it is a single daily
+  // Admin API pass rather than a running cost.
+  //
+  // A store whose owner row cannot be resolved is not entitled either.
+  // `hasPaidAccess` already answers false for a missing user, and that is the
+  // right direction to fail in: entitlement cannot be established, and an alert
+  // for a store nobody owns has nobody to reach.
+  //
+  // Returning here rather than running detection with no channels attached is
+  // the point. An alert no one is told about is not a delivered alert, and
+  // writing one to the table would only make /alerts claim a history the
+  // account has not paid for.
+  if (!hasPaidAccess(user)) {
+    return { ingestedDays, signals: 0, alerts: [], skipped: 'not-entitled' };
+  }
+
   const points = await getMetrics(store.id);
   const signals = detectDrops(points, store.dropThresholdPct);
-  const user = await findUserById(store.userId);
   const created: Alert[] = [];
 
   for (const signal of signals) {

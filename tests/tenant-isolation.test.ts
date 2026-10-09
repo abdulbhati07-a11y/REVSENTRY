@@ -45,6 +45,10 @@ function makeUser({ userId }: { userId: string }): User {
     passwordHash: `${userId}-salt:${userId}-hash`,
     storeName: `Store ${userId}`,
     createdAt: '2026-01-01T00:00:00.000Z',
+    // Entitled, so /api/alerts actually returns the tenant's rows. Detection and
+    // alert history are gated on entitlement, and an unentitled tenant would
+    // make these assertions pass for the wrong reason — an empty list either way.
+    plan: 'GROWTH',
     subscriptionStatus: 'active',
     alertEmail: `${userId}@alerts.test`,
   };
@@ -257,7 +261,7 @@ describe('routes — a session sees exactly one tenant', () => {
     await signIn('user-c');
 
     const alerts = await (await import('@/app/api/alerts/route')).GET().then((r) => r.json());
-    expect(alerts).toEqual({ alerts: [], connected: false });
+    expect(alerts).toEqual({ alerts: [], connected: false, entitled: true });
 
     const account = await (await import('@/app/api/account/route')).GET().then((r) => r.json());
     expect(account.store).toBeNull();

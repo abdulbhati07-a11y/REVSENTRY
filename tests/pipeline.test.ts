@@ -175,16 +175,71 @@ describe('pipeline — offline run', () => {
     expect(result.signals).toBe(0);
   });
 
-  it('still alerts when the store owner record is missing', async () => {
+  it('skips detection for a store whose owner record is missing', async () => {
     const db = await import('@/lib/server/db');
     const store = await db.upsertStore(STORE);
     await db.upsertMetrics(store.id, DROP_SERIES);
     const { runPipeline } = await import('@/lib/server/pipeline');
 
-    // A store whose user row vanished must not crash the whole sweep.
-    const { alerts } = await runPipeline(store);
-    expect(alerts).toHaveLength(4);
-    expect(alerts[0].channelsSent).toEqual([]);
+    // This store's user row was never written. `hasPaidAccess` answers false for
+    // a missing user — entitlement cannot be established — so the store is not
+    // swept, and, which is what this test has always covered, it must not crash
+    // the sweep either. It reports the skip rather than nothing at all.
+    const result = await runPipeline(store);
+    expect(result).toEqual({
+      ingestedDays: 0,
+      signals: 0,
+      alerts: [],
+      skipped: 'not-entitled',
+    });
+  });
+});
+
+/* ============================ entitlement gate ============================ */
+
+describe('pipeline — monitoring is the paid product', () => {
+  /** A user in the given subscription state, with the drop series already seeded. */
+  async function seedAs(
+    subscriptionStatus: User['subscriptionStatus'],
+    plan: User['plan'],
+  ) {
+    const db = await import('@/lib/server/db');
+    await db.insertUser({ ...USER, subscriptionStatus, plan });
+    const store = await db.upsertStore(STORE);
+    await db.upsertMetrics(store.id, DROP_SERIES);
+    return store;
+  }
+
+  it('detects and alerts for an entitled account', async () => {
+    const store = await seedAs('active', 'GROWTH');
+    const { runPipeline } = await import('@/lib/server/pipeline');
+
+    const result = await runPipeline(store);
+    expect(result.signals).toBe(4);
+    expect(result.alerts).toHaveLength(4);
+    expect(result.skipped).toBeUndefined();
+  });
+
+  it.each<[string, User['subscriptionStatus'], User['plan']]>([
+    ['an account that never subscribed', 'none', undefined],
+    ['a cancelled subscription', 'canceled', 'GROWTH'],
+    ['a subscription in dunning', 'past_due', 'GROWTH'],
+  ])('writes no alert and reports the skip for %s', async (_label, status, plan) => {
+    const store = await seedAs(status, plan);
+    const db = await import('@/lib/server/db');
+    const { runPipeline } = await import('@/lib/server/pipeline');
+
+    const result = await runPipeline(store);
+
+    expect(result).toEqual({
+      ingestedDays: 0,
+      signals: 0,
+      alerts: [],
+      skipped: 'not-entitled',
+    });
+    // Nothing was persisted either — an alert written for a store nobody will be
+    // told about would only make /alerts claim history the account is not owed.
+    expect(await db.getAlerts(store.id, 100)).toEqual([]);
   });
 });
 
