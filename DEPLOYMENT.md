@@ -97,7 +97,10 @@ local work.
    dashboard (custom or public).
 2. Set the **Allowed redirection URL** to `{APP_URL}/api/shopify/callback`.
 3. Copy the API key/secret into `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`.
-   Scopes default to `read_orders,read_products,read_reports` (`SHOPIFY_SCOPES`).
+   Scopes default to `read_orders` (`SHOPIFY_SCOPES`) — order and refund
+   ingestion is the only Admin API call this app makes. Request no more than
+   that: Shopify's app review rejects a scope the app cannot justify, and every
+   extra scope is one more thing the merchant has to approve.
 4. **Webhooks register themselves.** On a successful OAuth install the callback
    calls `registerWebhooks()` (`lib/server/shopify.ts`), subscribing
    `orders/create`, `orders/updated`, `refunds/create`, and `app/uninstalled`

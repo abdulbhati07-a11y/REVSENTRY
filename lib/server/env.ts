@@ -36,7 +36,12 @@ export const env = {
   shopify: {
     apiKey: get('SHOPIFY_API_KEY'),
     apiSecret: get('SHOPIFY_API_SECRET'),
-    scopes: get('SHOPIFY_SCOPES') ?? 'read_orders,read_products,read_reports',
+    // `read_orders` alone. `read_products` and `read_reports` were requested
+    // but never called — nothing in this codebase hits the products or reports
+    // endpoints — and Shopify's app review rejects a scope the app cannot
+    // justify. An unused scope is also a standing liability for the merchant
+    // who has to approve it. Add one back only alongside the call that needs it.
+    scopes: get('SHOPIFY_SCOPES') ?? 'read_orders',
     apiVersion: get('SHOPIFY_API_VERSION') ?? '2026-07',
   },
 
