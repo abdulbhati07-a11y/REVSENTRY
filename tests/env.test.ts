@@ -1,6 +1,7 @@
 /**
  * Server environment configuration (lib/server/env.ts): APP_URL normalization,
- * and the production guard on the Paddle billing variables.
+ * the production guard on the Paddle billing variables, and the completeness
+ * rule for the alert delivery channels.
  *
  * APP_URL is concatenated with paths — `${appUrl}/api/shopify/callback`,
  * `${appUrl}/api/shopify/webhooks`, the Stripe return URLs — and Shopify matches
@@ -134,5 +135,54 @@ describe('env — Paddle billing guard', () => {
     // A misconfiguration report must never become a credential leak.
     expect(error?.message).not.toContain(TEST_SESSION_SECRET);
     expect(error?.message).not.toContain(TEST_PADDLE_ENV.PADDLE_PRICE_STARTER);
+  });
+});
+
+/* ==================== alert channel completeness ======================== */
+
+/**
+ * `configured.email` used to check only RESEND_API_KEY. A deployment with a key
+ * but no `ALERT_FROM_EMAIL` therefore reported the channel as available, while
+ * the send itself was rejected: `env.alerts.fromEmail` fell back to a hardcoded
+ * `alerts@revsentry.app`, a domain the account has not verified with Resend, so
+ * every alert burned a request and a caught non-2xx to send nothing.
+ *
+ * A send that cannot succeed is not a configured channel, so the rule is the one
+ * the sibling channels already follow: every setting the send depends on must be
+ * present. Inventing a default is what hid the gap.
+ */
+async function bootAlerts(overrides: Record<string, string | undefined> = {}) {
+  resetEnv({ NODE_ENV: 'test', ...overrides });
+  return import('@/lib/server/env');
+}
+
+describe('env — alert channels require every setting they use', () => {
+  const COMPLETE = {
+    RESEND_API_KEY: 're_test_only_key',
+    ALERT_FROM_EMAIL: 'support@revsentry.test',
+  };
+
+  it('enables email when the key and the from-address are both set', async () => {
+    const { env, configured } = await bootAlerts(COMPLETE);
+    expect(configured.email).toBe(true);
+    expect(env.alerts.fromEmail).toBe(COMPLETE.ALERT_FROM_EMAIL);
+  });
+
+  it('leaves email off when only the API key is set', async () => {
+    // The exact shape that produced the silent-failure bug.
+    const { configured } = await bootAlerts({ RESEND_API_KEY: COMPLETE.RESEND_API_KEY });
+    expect(configured.email).toBe(false);
+  });
+
+  it('leaves email off when only the from-address is set', async () => {
+    const { configured } = await bootAlerts({ ALERT_FROM_EMAIL: COMPLETE.ALERT_FROM_EMAIL });
+    expect(configured.email).toBe(false);
+  });
+
+  it('invents no from-address, so an unset one stays unset', async () => {
+    // The regression guard. Any hardcoded fallback reappearing here would make a
+    // channel that Resend can only reject, and would do so silently.
+    const { env } = await bootAlerts({ RESEND_API_KEY: COMPLETE.RESEND_API_KEY });
+    expect(env.alerts.fromEmail).toBeUndefined();
   });
 });

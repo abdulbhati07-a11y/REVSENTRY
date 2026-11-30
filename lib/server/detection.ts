@@ -8,6 +8,7 @@
  */
 
 import type { AlertSeverity, MetricPoint } from './types';
+import { dayKey, shiftDay } from './dates';
 
 export interface Signal {
   metric: string;
@@ -39,7 +40,9 @@ function series(points: MetricPoint[], pick: (p: MetricPoint) => number | undefi
   baseline: number;
   hasData: boolean;
 } {
-  const vals = points.map(pick).filter((v): v is number => typeof v === 'number' && isFinite(v));
+  const latestValue = pick(points[points.length - 1]);
+  if (typeof latestValue !== 'number' || !isFinite(latestValue)) return { latest: 0, baseline: 0, hasData: false };
+  const vals = points.slice(-BASELINE_WINDOW - 1).map(pick).filter((v): v is number => typeof v === 'number' && isFinite(v));
   if (vals.length < 2) return { latest: 0, baseline: 0, hasData: false };
   const latest = vals[vals.length - 1];
   const window = vals.slice(Math.max(0, vals.length - 1 - BASELINE_WINDOW), vals.length - 1);
@@ -55,7 +58,10 @@ function pctChange(current: number, baseline: number): number {
  * Detect harmful drops/spikes across revenue, orders, conversion and refund
  * rate. `thresholdPct` is the minimum harmful move (in %) that trips a signal.
  */
-export function detectDrops(points: MetricPoint[], thresholdPct = 12): Signal[] {
+export function detectDrops(points: MetricPoint[], thresholdPct = 12, options: { timeZone?: string; now?: Date; requireFresh?: boolean } = {}): Signal[] {
+  const today = dayKey(options.now ?? new Date(), options.timeZone);
+  points = points.filter((p) => p.date < today).sort((a, b) => a.date.localeCompare(b.date));
+  if (options.requireFresh && points[points.length - 1]?.date !== shiftDay(today, -1)) return [];
   if (points.length < 3) return [];
   const signals: Signal[] = [];
 
@@ -66,6 +72,7 @@ export function detectDrops(points: MetricPoint[], thresholdPct = 12): Signal[] 
     harmful: 'up' | 'down',
   ) => {
     if (!s.hasData) return;
+    if (harmful === 'down' && s.baseline <= 0) return;
     const delta = pctChange(s.latest, s.baseline);
     const harmfulMove = harmful === 'down' ? -delta : delta; // positive = bad
     if (harmfulMove >= thresholdPct) {
@@ -83,10 +90,11 @@ export function detectDrops(points: MetricPoint[], thresholdPct = 12): Signal[] 
 
   consider('revenue', 'REVENUE', series(points, (p) => p.revenue), 'down');
   consider('orders', 'ORDERS', series(points, (p) => p.orders), 'down');
+  consider('adSpend', 'META AD SPEND', series(points, (p) => p.adSpend), 'up');
   consider(
     'conversion',
     'CONVERSION',
-    series(points, (p) => (p.sessions && p.sessions > 0 ? (p.orders / p.sessions) * 100 : undefined)),
+    series(points, (p) => p.sessions && p.sessions > 0 ? p.conversionRate : undefined),
     'down',
   );
   consider(

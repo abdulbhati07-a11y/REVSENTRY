@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { EASE } from '@/lib/animations';
@@ -27,6 +27,8 @@ interface SignalGraphProps {
    * page the same chart is part of a still product shot inside the 3D scene.
    */
   animate?: boolean;
+  interactive?: boolean;
+  label?: string;
 }
 
 /**
@@ -44,9 +46,13 @@ export function SignalGraph({
   dip = true,
   animate = false,
   values,
+  interactive = false,
+  label = 'Signal trend chart',
 }: SignalGraphProps) {
   const root = useRef<SVGSVGElement>(null);
-  const { line, area, dot } = useMemo(() => {
+  const gradientId = useId().replace(/:/g, '');
+  const [selected, setSelected] = useState<number | null>(null);
+  const { line, area, dot, coordinates, readings } = useMemo(() => {
     const w = 320;
     const h = height;
     const pad = 6;
@@ -85,7 +91,7 @@ export function SignalGraph({
     const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${h - pad} L${pad},${h - pad} Z`;
     const dot = pts[pts.length - 1];
-    return { line, area, dot };
+    return { line, area, dot, coordinates: pts, readings: vals };
   }, [points, height, seed, dip, values]);
 
   useIsomorphicLayoutEffect(() => {
@@ -126,29 +132,69 @@ export function SignalGraph({
     return () => ctx.revert();
   }, [animate, line]);
 
+  const selectedIndex = selected === null ? null : Math.min(selected, coordinates.length - 1);
+  const selectedPoint = selectedIndex === null ? null : coordinates[selectedIndex];
+  const reading = selectedIndex === null ? '' : values
+    ? String(values[Math.min(selectedIndex, values.length - 1)])
+    : `${Math.round(readings[selectedIndex] * 100)} trend index`;
+  const inspectPoint = (event: PointerEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const position = ((event.clientX - rect.left) / rect.width * 320 - 6) / 308;
+    setSelected(Math.max(0, Math.min(coordinates.length - 1, Math.round(position * (coordinates.length - 1)))));
+  };
+
   return (
+    <div className="relative h-full min-h-[120px] w-full">
+      {interactive && selectedIndex !== null && (
+        <div className="pointer-events-none absolute left-2 top-1 z-10 rounded border border-ember/25 bg-ink-900 px-2 py-1 text-xs text-bone" aria-live="polite">
+          Day {selectedIndex + 1} · {reading}{!values && ' · sample'}
+        </div>
+      )}
     <svg
       ref={root}
       viewBox={`0 0 320 ${height}`}
       className="h-full w-full"
       preserveAspectRatio="none"
-      role="img"
-      aria-label="Signal trend chart"
+      role={interactive ? 'slider' : 'img'}
+      aria-label={interactive ? `${label}. Use arrow keys to inspect daily readings.` : label}
+      tabIndex={interactive ? 0 : undefined}
+      aria-valuemin={interactive ? 1 : undefined}
+      aria-valuemax={interactive ? coordinates.length : undefined}
+      aria-valuenow={interactive ? (selectedIndex ?? 0) + 1 : undefined}
+      aria-valuetext={interactive ? `Day ${(selectedIndex ?? 0) + 1}${reading ? `, ${reading}` : ''}` : undefined}
+      onPointerMove={interactive ? inspectPoint : undefined}
+      onPointerDown={interactive ? inspectPoint : undefined}
+      onPointerLeave={interactive ? (event) => { if (event.pointerType === 'mouse') setSelected(null); } : undefined}
+      onFocus={interactive ? () => setSelected(0) : undefined}
+      onBlur={interactive ? () => setSelected(null) : undefined}
+      onKeyDown={interactive ? (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        setSelected(event.key === 'Home' ? 0 : event.key === 'End' ? coordinates.length - 1
+          : Math.max(0, Math.min(coordinates.length - 1, (selectedIndex ?? 0) + (event.key === 'ArrowRight' ? 1 : -1))));
+      } : undefined}
     >
       <defs>
-        <linearGradient id={`sg-fill-${seed}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`sg-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="rgb(var(--ember-rgb) / 0.28)" />
           <stop offset="100%" stopColor="rgb(var(--ember-rgb) / 0)" />
         </linearGradient>
-        <linearGradient id={`sg-line-${seed}`} x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id={`sg-line-${gradientId}`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="rgb(var(--ember-rgb))" />
           <stop offset="100%" stopColor="rgb(var(--ember-bright-rgb))" />
         </linearGradient>
       </defs>
-      <path data-area d={area} fill={`url(#sg-fill-${seed})`} />
-      <path data-line d={line} fill="none" stroke={`url(#sg-line-${seed})`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <path data-area d={area} fill={`url(#sg-fill-${gradientId})`} />
+      <path data-line d={line} fill="none" stroke={`url(#sg-line-${gradientId})`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       <circle data-head cx={dot[0]} cy={dot[1]} r="2.5" fill="rgb(var(--ember-bright-rgb))" />
       <circle data-halo cx={dot[0]} cy={dot[1]} r="5" fill="none" stroke="rgb(var(--ember-bright-rgb))" strokeWidth="0.75" opacity="0.5" />
+      {selectedPoint && interactive && (
+        <g pointerEvents="none">
+          <line x1={selectedPoint[0]} x2={selectedPoint[0]} y1="6" y2={height - 6} stroke="rgb(var(--ember-bright-rgb))" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          <circle cx={selectedPoint[0]} cy={selectedPoint[1]} r="3" fill="rgb(var(--ember-bright-rgb))" />
+        </g>
+      )}
     </svg>
+    </div>
   );
 }

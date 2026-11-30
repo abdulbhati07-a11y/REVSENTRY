@@ -34,7 +34,7 @@ export async function dispatchAlert(
   const sent: string[] = [];
   const summary = summarize(alert);
   const body = alert.cause
-    ? `${summary}\nLikely cause (${alert.confidence ?? '—'}%): ${alert.cause}\nAction: ${alert.action ?? '—'}`
+    ? `${summary}\n${alert.analysisSource === 'ai' ? 'AI suggestion (unverified)' : 'Rule-based observation'}: ${alert.cause}\nAction: ${alert.action ?? '—'}`
     : summary;
 
   const jobs: Promise<void>[] = [];
@@ -84,7 +84,9 @@ async function sendEmail(to: string, subject: string, text: string): Promise<voi
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: env.alerts.fromEmail,
+      // Non-null by construction: `configured.email` requires both the key and
+      // the address, and it is what gates every call to this function.
+      from: env.alerts.fromEmail!,
       to,
       subject,
       html: `<pre style="font-family:ui-monospace,monospace;font-size:14px">${escapeHtml(text)}</pre>`,

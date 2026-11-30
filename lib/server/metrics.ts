@@ -20,6 +20,7 @@ import {
 import { getAlerts, getMetrics } from './db';
 import { detectDrops } from './detection';
 import type { Store } from './types';
+import { dayKey, shiftDay } from './dates';
 
 export interface DashboardData {
   /** A Shopify store is linked to the viewing account. */
@@ -45,6 +46,11 @@ export interface DashboardData {
   statusLine: { label: string; value: string }[];
   /** Per-day revenue, oldest first — the only thing the chart may plot. */
   series: number[];
+  lastSyncedAt?: string;
+  syncError?: string;
+  currency?: string;
+  shopDomain?: string;
+  charts?: { revenue: number[]; conversion: number[]; refunds: number[] };
 }
 
 const demo: DashboardData = {
@@ -112,9 +118,8 @@ export function emptyDashboard(storeName: string, connected = true): DashboardDa
   };
 }
 
-function money(n: number): string {
-  if (n >= 1000) return `$${(n / 1000).toFixed(1)}K`;
-  return `$${n.toFixed(2)}`;
+function money(n: number, currency?: string): string {
+  return currency ? new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'code', notation: 'compact', maximumFractionDigits: 2 }).format(n) : '—';
 }
 
 /**
@@ -137,10 +142,14 @@ export async function computeDashboard(
   store: Store,
   storeName: string,
 ): Promise<DashboardData> {
-  const points = await getMetrics(store.id);
-  if (!points.length) return emptyDashboard(storeName);
+  const today = dayKey(new Date(), store.timeZone);
+  const points = (await getMetrics(store.id)).filter((p) => p.date < today);
+  const metadata = { lastSyncedAt: store.lastSyncedAt, syncError: store.syncError, currency: store.currency, shopDomain: store.shopDomain };
+  if (!points.length) return { ...emptyDashboard(storeName, Boolean(store.accessToken)), ...metadata };
 
-  const last30 = points.slice(-30);
+  const first = shiftDay(today, -30);
+  const last30 = points.filter((p) => p.date >= first);
+  const previous30 = points.filter((p) => p.date >= shiftDay(first, -30) && p.date < first);
   const latest = points[points.length - 1];
   // A single ingested day has no yesterday. Deltas become em-dashes rather than
   // comparing a day against itself, which would always report a flat 0%.
@@ -149,28 +158,31 @@ export async function computeDashboard(
   const revenue30 = last30.reduce((a, p) => a + p.revenue, 0);
   const orders30 = last30.reduce((a, p) => a + p.orders, 0);
   const aov = orders30 > 0 ? revenue30 / orders30 : 0;
-  const prevAov = prev && prev.orders > 0 ? prev.revenue / prev.orders : null;
+  const prevOrders = previous30.reduce((a, p) => a + p.orders, 0);
+  const prevRevenue = previous30.reduce((a, p) => a + p.revenue, 0);
+  const prevAov = previous30.length === 30 && prevOrders > 0 ? prevRevenue / prevOrders : null;
   const latestConv =
-    latest.sessions && latest.sessions > 0 ? (latest.orders / latest.sessions) * 100 : null;
+    latest.sessions && latest.sessions > 0 ? latest.conversionRate ?? null : null;
   const prevConv =
-    prev && prev.sessions && prev.sessions > 0 ? (prev.orders / prev.sessions) * 100 : null;
+    prev && prev.sessions && prev.sessions > 0 ? prev.conversionRate ?? null : null;
 
-  const revDelta = pct(latest.revenue, prev?.revenue ?? null);
-  const ordDelta = pct(latest.orders, prev?.orders ?? null);
+  const revDelta = pct(revenue30, previous30.length === 30 && last30.length === 30 ? prevRevenue : null);
+  const ordDelta = pct(orders30, previous30.length === 30 && last30.length === 30 ? prevOrders : null);
   const aovDelta = pct(aov, prevAov);
 
   const metrics: DashboardData['metrics'] = [
-    { key: 'revenue', label: 'REVENUE · 30D', value: money(revenue30), ...revDelta },
-    { key: 'orders', label: 'ORDERS', value: orders30.toLocaleString(), ...ordDelta },
+    { key: 'revenue', label: 'NET ORDER VALUE · 30D', value: money(revenue30, store.currency), ...revDelta },
+    { key: 'orders', label: 'PAID ORDERS · 30D', value: orders30.toLocaleString(), ...ordDelta },
     {
       key: 'conversion',
-      label: 'CONVERSION',
+      label: 'GA4 PURCHASE RATE · 1D',
       value: latestConv !== null ? `${latestConv.toFixed(1)}%` : '—',
       ...(latestConv !== null && prevConv !== null
         ? pct(latestConv, prevConv)
         : { delta: '—', trend: 'up' as const }),
     },
-    { key: 'aov', label: 'AVG ORDER VALUE', value: money(aov), ...aovDelta },
+    { key: 'aov', label: 'NET VALUE / ORDER · 30D', value: money(aov, store.currency), ...aovDelta },
+    { key: 'adSpend', label: 'META AD SPEND · 30D', value: last30.length === 30 && last30.every((p) => p.adSpend !== undefined) ? money(last30.reduce((sum, p) => sum + (p.adSpend ?? 0), 0), store.currency) : '—', delta: '—', trend: 'up' },
   ];
 
   const alerts = await getAlerts(store.id, 6);
@@ -183,7 +195,7 @@ export async function computeDashboard(
       }))
     : [];
 
-  const signals = detectDrops(points, store.dropThresholdPct);
+  const signals = store.syncError || !store.accessToken ? [] : detectDrops(points, store.dropThresholdPct, { timeZone: store.timeZone, requireFresh: true });
   const top = signals.sort((a, b) => Math.abs(b.deltaPct) - Math.abs(a.deltaPct))[0];
   const topAlert = alerts[0];
 
@@ -203,12 +215,12 @@ export async function computeDashboard(
 
   const insight: DashboardData['insight'] = topAlert?.cause
     ? {
-        system: 'REVSENTRY AI',
-        status: 'RESOLVED',
-        causeLabel: 'LIKELY CAUSE',
+        system: topAlert.analysisSource === 'ai' ? 'AI SUGGESTION' : 'RULE-BASED OBSERVATION',
+        status: 'UNVERIFIED',
+        causeLabel: 'OBSERVATION · CAUSE UNVERIFIED',
         cause: topAlert.cause,
         confidenceLabel: 'CONFIDENCE',
-        confidence: `${topAlert.confidence ?? 0}%`,
+        confidence: 'Not calibrated',
         actionLabel: 'RECOMMENDED ACTION',
         action: topAlert.action ?? '—',
       }
@@ -216,25 +228,26 @@ export async function computeDashboard(
         system: 'REVSENTRY AI',
         status: 'MONITORING',
         causeLabel: 'LIKELY CAUSE',
-        cause: 'No drop has been detected in the current window, so there is nothing to analyse yet.',
+        cause: store.syncError ? 'The latest sync failed. Historical readings cannot establish current store health.' : 'No current alert explanation is available. Missing metrics are not evidence that the store is healthy.',
         confidenceLabel: 'CONFIDENCE',
         confidence: '—',
         actionLabel: 'RECOMMENDED ACTION',
         action:
-          'Nothing to do — REVSENTRY is watching. You will be alerted the moment a metric breaks its baseline.',
+          'Check the last successful sync and metric coverage. Detection compares completed reporting days.',
       };
 
+  const fresh = Boolean(store.accessToken && store.lastSyncedAt && !store.syncError && Date.now() - Date.parse(store.lastSyncedAt) < 26 * 3600_000 && latest.date === shiftDay(today, -1));
   const statusLine: DashboardData['statusLine'] = [
-    { label: 'STORE STATUS', value: signals.length ? 'ATTENTION' : 'HEALTHY' },
-    { label: 'MONITORING', value: 'LIVE · 24/7' },
-    { label: 'AI CONFIDENCE', value: topAlert?.confidence ? `${topAlert.confidence}%` : '—' },
-    { label: 'ALERTS', value: 'ARMED' },
+    { label: 'STORE STATUS', value: !fresh ? 'SYNC REQUIRED' : signals.length ? 'ATTENTION' : 'NO DAILY DROP' },
+    { label: 'MONITORING', value: 'COMPLETE DAYS ONLY' },
+    { label: 'ANALYSIS', value: 'CAUSE UNVERIFIED' },
+    { label: 'DATA', value: fresh ? 'RECENT SYNC' : 'STALE / UNVERIFIED' },
   ];
 
   return {
-    connected: true,
+    connected: Boolean(store.accessToken),
     hasData: true,
-    live: true,
+    live: fresh,
     storeName,
     metrics,
     activity,
@@ -243,5 +256,7 @@ export async function computeDashboard(
     statusLine,
     // The chart plots this and nothing else.
     series: last30.map((p) => p.revenue),
+    charts: { revenue: last30.map((p) => p.revenue), conversion: last30.every((p) => p.conversionRate !== undefined) ? last30.map((p) => p.conversionRate!) : [], refunds: last30.map((p) => p.refundAmount) },
+    ...metadata,
   };
 }

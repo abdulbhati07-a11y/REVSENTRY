@@ -51,6 +51,11 @@ alter table stores add column if not exists token_expires_at timestamptz;
 
 create index if not exists stores_user_id_idx on stores(user_id);
 
+alter table stores add column if not exists currency text;
+alter table stores add column if not exists time_zone text;
+alter table stores add column if not exists last_synced_at timestamptz;
+alter table stores add column if not exists sync_error text;
+
 -- One aggregated day of store metrics. (store_id, date) is unique so ingestion
 -- can upsert idempotently.
 create table if not exists metric_points (
@@ -80,7 +85,10 @@ create table if not exists alerts (
   channels_sent  text[] not null default '{}'
 );
 
+alter table metric_points add column if not exists conversion_rate numeric;
+
 create index if not exists alerts_store_created_idx on alerts(store_id, created_at desc);
+alter table alerts add column if not exists analysis_source text;
 create index if not exists alerts_dedup_idx on alerts(store_id, metric, created_at desc);
 
 -- Fixed-window rate limiting for the public auth endpoints. One row per

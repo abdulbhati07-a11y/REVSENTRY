@@ -11,11 +11,12 @@
  * test for the identifier mismatch this suite originally turned up.
  */
 
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Alert, MetricPoint, Store, User } from '@/lib/server/types';
 import { cleanupTempDirs, days, mockFetch, resetEnv } from './helpers/support';
 
 afterAll(cleanupTempDirs);
+afterEach(() => vi.useRealTimers());
 
 /** A week of 1000/100 orders, then a day where everything falls together. */
 const DROP_SERIES: MetricPoint[] = days(8, (i) => ({
@@ -23,6 +24,7 @@ const DROP_SERIES: MetricPoint[] = days(8, (i) => ({
   orders: i < 7 ? 100 : 70,
   refunds: i < 7 ? 1 : 4,
   sessions: 1000,
+  conversionRate: i < 7 ? 10 : 7,
 }));
 
 const USER: User = {
@@ -49,6 +51,8 @@ beforeEach(() => {
   // No integrations configured: SHOPIFY_*, SLACK_*, RESEND_*, TWILIO_* and
   // ANTHROPIC_API_KEY are all unset, so ingest, delivery and AI are all no-ops.
   resetEnv({ NODE_ENV: 'test' });
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-01-09T12:00:00Z'));
   ({ calls } = mockFetch(() => ({ body: [] })));
 });
 
@@ -108,9 +112,11 @@ describe('pipeline — offline run', () => {
 
     // The heuristic is deterministic and needs no API key, so the pipeline
     // always produces a usable alert even with no Anthropic credentials.
-    expect(revenue.cause).toContain('Revenue fell');
-    expect(revenue.confidence).toBe(74);
-    expect(revenue.action).toContain('ad spend');
+    expect(revenue.cause).toContain('REVENUE fell');
+    expect(revenue.analysisSource).toBe('rules');
+    expect(revenue.cause).toContain('not been verified');
+    expect(revenue.confidence).toBeUndefined();
+    expect(revenue.action).toContain('Shopify');
   });
 
   it('carries the detected numbers onto the alert', async () => {
@@ -149,6 +155,7 @@ describe('pipeline — offline run', () => {
       orders: i < 7 ? 100 : 70,
       refunds: 1,
       sessions: 1000,
+  conversionRate: i < 7 ? 10 : 7,
     }));
 
     const { runPipeline } = await import('@/lib/server/pipeline');
@@ -368,7 +375,7 @@ describe('pipeline — ingestion failures are surfaced', () => {
     });
   }
 
-  it('names the failure and still detects on the data already stored', async () => {
+  it('names the failure and pauses detection on stale history', async () => {
     // Shopify configured with the Admin API refusing the token — the production
     // shape of a non-expiring offline token, which is what this suite's sibling
     // (shopify-token.test.ts) exists to prevent.
@@ -387,13 +394,14 @@ describe('pipeline — ingestion failures are surfaced', () => {
     // for the life of the store. The reason travels with it now.
     expect(result.ingestedDays).toBe(0);
     expect(result.ingestError).toMatch(/Shopify Admin API .* → 403/);
-    // Ingestion failing must not stop detection on data already stored.
-    expect(result.signals).toBeGreaterThan(0);
+    // A failed reconciliation must not generate fresh alerts on stale history.
+    expect(result.signals).toBe(0);
+    expect(result.skipped).toBe('sync-failed');
   });
 
   it('reports nothing when ingestion succeeds', async () => {
     bootShopify();
-    mockFetch(() => ({ body: { orders: [] } }));
+    mockFetch((url) => ({ body: url.includes('shop.json') ? { shop: { currency: 'USD', iana_timezone: 'UTC' } } : { orders: [] } }));
     const store = await seed({ accessToken: 'shpat_live' });
     const { runPipeline } = await import('@/lib/server/pipeline');
 

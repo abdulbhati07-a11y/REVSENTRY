@@ -9,7 +9,7 @@ import {
   registerWebhooks,
   type OfflineToken,
 } from '@/lib/server/shopify';
-import { findStoreByDomain, newId, upsertStore } from '@/lib/server/db';
+import { findStoreByDomain, newId, upsertStore, updateStore } from '@/lib/server/db';
 import { ingestOrders } from '@/lib/server/shopify';
 import type { Store } from '@/lib/server/types';
 
@@ -86,6 +86,10 @@ export async function GET(req: Request) {
     tokenExpiresAt: token.expiresAt,
     installedAt: new Date().toISOString(),
     dropThresholdPct: existing?.dropThresholdPct ?? 12,
+    currency: existing?.currency,
+    timeZone: existing?.timeZone,
+    lastSyncedAt: existing?.lastSyncedAt,
+    syncError: existing?.syncError,
   };
   await upsertStore(store);
 
@@ -99,8 +103,8 @@ export async function GET(req: Request) {
 
   try {
     await ingestOrders(store);
-  } catch {
-    // first ingest is best-effort; the cron/webhook will catch up
+  } catch (error) {
+    await updateStore(store.id, { syncError: error instanceof Error ? error.message : 'Initial sync failed' });
   }
 
   const res = NextResponse.redirect(new URL('/app?connected=1', req.url));

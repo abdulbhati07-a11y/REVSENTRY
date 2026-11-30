@@ -60,7 +60,7 @@ export function Metric({
               trend === 'up' ? 'text-ember-bright' : 'text-bone-soft',
             )}
           >
-            {trend === 'up' ? '▲' : '▼'} {delta}
+            {delta !== '—' && (trend === 'up' ? '▲ ' : '▼ ')}{delta}
           </span>
         )}
       </div>

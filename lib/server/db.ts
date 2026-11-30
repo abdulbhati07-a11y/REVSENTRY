@@ -128,6 +128,10 @@ function toStore(r: Row): Store {
       : undefined,
     installedAt: r.installed_at ? new Date(String(r.installed_at)).toISOString() : undefined,
     dropThresholdPct: num(r.drop_threshold_pct, 12),
+    currency: str(r.currency),
+    timeZone: str(r.time_zone),
+    lastSyncedAt: str(r.last_synced_at),
+    syncError: str(r.sync_error),
   };
 }
 
@@ -141,6 +145,10 @@ function storeRow(s: Partial<Store>): Row {
   if (s.tokenExpiresAt !== undefined) r.token_expires_at = s.tokenExpiresAt || null;
   if (s.installedAt !== undefined) r.installed_at = s.installedAt || null;
   if (s.dropThresholdPct !== undefined) r.drop_threshold_pct = s.dropThresholdPct;
+  if (s.currency !== undefined) r.currency = s.currency;
+  if (s.timeZone !== undefined) r.time_zone = s.timeZone;
+  if (s.lastSyncedAt !== undefined) r.last_synced_at = s.lastSyncedAt || null;
+  if (s.syncError !== undefined) r.sync_error = s.syncError || null;
   return r;
 }
 
@@ -152,6 +160,7 @@ function toPoint(r: Row): MetricPoint {
     refunds: num(r.refunds),
     refundAmount: num(r.refund_amount),
     sessions: optNum(r.sessions),
+    conversionRate: optNum(r.conversion_rate),
     adSpend: optNum(r.ad_spend),
   };
 }
@@ -168,6 +177,7 @@ function toAlert(r: Row): Alert {
     severity: (str(r.severity) ?? 'info') as Alert['severity'],
     cause: str(r.cause),
     confidence: optNum(r.confidence),
+    analysisSource: str(r.analysis_source) as Alert['analysisSource'],
     action: str(r.action),
     channelsSent: Array.isArray(r.channels_sent) ? (r.channels_sent as string[]) : [],
   };
@@ -362,6 +372,7 @@ export async function upsertMetrics(storeId: string, points: MetricPoint[]): Pro
         refunds: p.refunds,
         refund_amount: p.refundAmount,
         sessions: p.sessions ?? null,
+        conversion_rate: p.conversionRate ?? null,
         ad_spend: p.adSpend ?? null,
       })),
       'store_id,date',
@@ -391,6 +402,7 @@ export async function insertAlert(alert: Alert): Promise<Alert> {
       severity: alert.severity,
       cause: alert.cause ?? null,
       confidence: alert.confidence ?? null,
+      analysis_source: alert.analysisSource ?? null,
       action: alert.action ?? null,
       channels_sent: alert.channelsSent,
     });

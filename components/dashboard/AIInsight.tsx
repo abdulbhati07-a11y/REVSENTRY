@@ -61,7 +61,7 @@ export function AIInsight({
           {insight.system}
         </TechnicalLabel>
         <span className="tech-label text-bone-mute">
-          {analyzing ? insight.status : 'RESOLVED'}
+          {insight.status}
           {analyzing && <span className="animate-blink">…</span>}
         </span>
       </div>
@@ -80,13 +80,13 @@ export function AIInsight({
             {animate ? <CountUp value={insight.confidence} duration={1.5} /> : insight.confidence}
           </span>
         </div>
-        <div className="relative h-1 w-full overflow-hidden rounded-full bg-bone/10">
+        {Number.isFinite(confidence) && <div className="relative h-1 w-full overflow-hidden rounded-full bg-bone/10">
           <div
             ref={barRef}
             className="absolute inset-y-0 left-0 origin-left rounded-full bg-gradient-to-r from-ember to-ember-bright"
             style={{ width: `${confidence}%`, boxShadow: '0 0 12px rgb(var(--ember-rgb) / 0.6)' }}
           />
-        </div>
+        </div>}
       </div>
 
       <div className="rounded-md border border-ember/20 bg-ember/[0.04] p-3">

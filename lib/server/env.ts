@@ -95,7 +95,12 @@ export const env = {
   alerts: {
     slackWebhook: get('SLACK_WEBHOOK_URL'),
     resendApiKey: get('RESEND_API_KEY'),
-    fromEmail: get('ALERT_FROM_EMAIL') ?? 'alerts@revsentry.app',
+    // Deliberately no fallback address. Resend only sends from a domain the
+    // account has verified, so an invented default would not work — it would
+    // simply move the failure from configuration to send time, where the alert
+    // is already written and the only trace is a caught non-2xx. Unset therefore
+    // means the email channel is off; `configured.email` below requires this.
+    fromEmail: get('ALERT_FROM_EMAIL'),
     twilio: {
       sid: get('TWILIO_ACCOUNT_SID'),
       token: get('TWILIO_AUTH_TOKEN'),
@@ -128,7 +133,10 @@ export const configured = {
   paddleApi: Boolean(env.paddle.apiKey && env.paddle.environment),
   anthropic: Boolean(env.anthropic.apiKey),
   slack: Boolean(env.alerts.slackWebhook),
-  email: Boolean(env.alerts.resendApiKey),
+  // Both halves, like `sms` above: the key authenticates the account, but the
+  // from-address is what Resend validates against that account's verified
+  // domains. A key without an address is a channel that would only ever fail.
+  email: Boolean(env.alerts.resendApiKey && env.alerts.fromEmail),
   sms: Boolean(env.alerts.twilio.sid && env.alerts.twilio.token && env.alerts.twilio.from),
 };
 

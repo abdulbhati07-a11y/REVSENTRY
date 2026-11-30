@@ -67,7 +67,7 @@ const REFRESHED = {
   body: { access_token: 'shpat_fresh', refresh_token: 'shprt_new', expires_in: 3600 },
 };
 
-const ORDER = { created_at: new Date(Date.now() - 86400_000).toISOString(), total_price: '10.00' };
+const ORDER = { created_at: new Date(Date.now() - 86400_000).toISOString(), total_price: '10.00', financial_status: 'paid', currency: 'USD' };
 
 /** Fresh modules bound to a temp data dir, with a fetch handler installed. */
 async function boot(handler: (url: string, init: RequestInit) => MockResponse) {
@@ -76,7 +76,11 @@ async function boot(handler: (url: string, init: RequestInit) => MockResponse) {
     SHOPIFY_API_KEY: 'test-only-shopify-api-key',
     SHOPIFY_API_SECRET: 'test-only-shopify-api-secret',
   });
-  const { calls } = mockFetch(handler);
+  const { calls } = mockFetch((url, init) => {
+    const result = handler(url, init);
+    if (url.includes('shop.json') && (result.status ?? 200) < 300) return { body: { shop: { currency: 'USD', iana_timezone: 'UTC' } } };
+    return result;
+  });
   const shopify = await import('@/lib/server/shopify');
   const db = await import('@/lib/server/db');
   return { calls, db, ...shopify };
@@ -149,7 +153,7 @@ describe('Admin API calls — renewing before expiry', () => {
 
     await ingestOrders({ ...store });
 
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
     expect(calls[0].url).toBe(TOKEN_URL);
     // The refresh grant, encoded the way Shopify documents it.
     const body = String(calls[0].body);
@@ -192,7 +196,7 @@ describe('Admin API calls — renewing before expiry', () => {
     await ingestOrders({ ...store });
 
     expect(calls.filter((c) => isTokenCall(c.url))).toHaveLength(0);
-    expect(calls.filter((c) => isAdminCall(c.url))).toHaveLength(1);
+    expect(calls.filter((c) => isAdminCall(c.url))).toHaveLength(2);
   });
 
   it('retries once when the token dies mid-request', async () => {
@@ -207,10 +211,10 @@ describe('Admin API calls — renewing before expiry', () => {
     const store = freshStore();
     await db.upsertStore(store);
 
-    expect(await ingestOrders({ ...store })).toBe(1);
+    expect(await ingestOrders({ ...store })).toBe(46);
 
     expect(calls.filter((c) => isTokenCall(c.url))).toHaveLength(1);
-    expect(calls.filter((c) => isAdminCall(c.url))).toHaveLength(2);
+    expect(calls.filter((c) => isAdminCall(c.url))).toHaveLength(3);
     expect(headerOf(calls[2], 'X-Shopify-Access-Token')).toBe('shpat_fresh');
   });
 });

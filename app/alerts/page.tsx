@@ -22,6 +22,7 @@ type AlertRow = {
   confidence: number | null;
   action: string | null;
   channelsSent: string[];
+  analysisSource?: 'ai' | 'rules';
 };
 
 const SEV: Record<string, string> = {
@@ -183,7 +184,7 @@ export default function AlertsPage() {
                     )}
                     {a.action && (
                       <p className="mt-1.5 text-[0.82rem] leading-relaxed text-bone-mute">
-                        <span className="text-ember-bright">FIX · </span>
+                        <span className="text-ember-bright">INVESTIGATE · </span>
                         {a.action}
                       </p>
                     )}
@@ -192,9 +193,7 @@ export default function AlertsPage() {
                     <span className="tech-label block text-bone-mute">
                       {new Date(a.createdAt).toLocaleDateString()}
                     </span>
-                    {a.confidence !== null && (
-                      <span className="text-[0.7rem] text-ember-bright">{a.confidence}% conf.</span>
-                    )}
+                    <span className="text-[0.7rem] text-ember-bright">{a.analysisSource === 'ai' ? 'AI suggestion' : 'Rule-based'} · unverified cause</span>
                   </div>
                 </div>
                 {a.channelsSent.length > 0 && (

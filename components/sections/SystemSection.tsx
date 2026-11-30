@@ -29,24 +29,23 @@ export function SystemSection() {
           </h2>
         </div>
         <p className="max-w-sm text-base leading-relaxed text-bone-soft">
-          One live surface for every revenue signal — revenue, conversion,
-          refunds and alerts, resolved into a single view you and your team can
-          act on.
+          Explore the dashboard. Switch between revenue, conversion, refunds
+          and alerts, then inspect the chart to see how the product works.
         </p>
       </div>
 
       <GlassPanel accent glow className="p-2 sm:p-3">
-        <div className="h-[520px] w-full sm:h-[600px]">
-          <Dashboard cinematicKPIs />
+        <div className="min-h-[520px] w-full sm:min-h-[600px]">
+          <Dashboard cinematicKPIs interactive demo />
         </div>
       </GlassPanel>
 
       <div className="mt-4 flex items-center justify-between">
         <TechnicalLabel className="text-bone-mute">
-          REVSENTRY OS · BUILD 4.8.0
+          INTERACTIVE PREVIEW · SAMPLE STORE
         </TechnicalLabel>
         <TechnicalLabel dot className="text-bone-soft">
-          LIVE ENVIRONMENT
+          DEMO DATA
         </TechnicalLabel>
       </div>
     </section>

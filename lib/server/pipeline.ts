@@ -9,13 +9,14 @@
  */
 
 import { configured } from './env';
-import { findUserById, getMetrics, insertAlert, newId, recentAlertExists } from './db';
+import { findUserById, getMetrics, insertAlert, newId, recentAlertExists, updateStore } from './db';
 import { detectDrops } from './detection';
 import { analyzeCause } from './ai';
 import { dispatchAlert } from './alerts';
 import { entitledPlan, hasPaidAccess } from './entitlements';
 import { ingestOrders } from './shopify';
 import type { Alert, Store } from './types';
+import { dayKey } from './dates';
 
 const DEDUPE_WINDOW = 6 * 60 * 60 * 1000; // 6h
 
@@ -40,19 +41,25 @@ export interface PipelineResult {
    * response would report `signals: 0` for a store that was skipped, which
    * reads as a clean day rather than a paused one.
    */
-  skipped?: 'not-entitled';
+  skipped?: 'not-entitled' | 'sync-failed';
 }
 
 export async function runPipeline(store: Store): Promise<PipelineResult> {
   let ingestedDays = 0;
   let ingestError: string | undefined;
+  if (!configured.shopify && process.env.NODE_ENV === 'production') {
+    ingestError = 'Shopify API credentials are missing; sync and detection are paused';
+    await updateStore(store.id, { syncError: ingestError });
+    return { ingestedDays, signals: 0, alerts: [], ingestError, skipped: 'sync-failed' };
+  }
   if (configured.shopify && store.accessToken) {
     try {
       ingestedDays = await ingestOrders(store);
     } catch (err) {
-      // ingestion failure shouldn't block detection on existing data — but it is
-      // reported, not discarded. See PipelineResult.ingestError.
+      // Keep the failure visible and pause fresh alerts until reconciliation
+      // succeeds. Historical data alone cannot establish the current signal.
       ingestError = err instanceof Error ? err.message : String(err);
+      await updateStore(store.id, { syncError: ingestError });
     }
   }
 
@@ -76,9 +83,12 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
   if (!hasPaidAccess(user)) {
     return { ingestedDays, signals: 0, alerts: [], ingestError, skipped: 'not-entitled' };
   }
+  // Never describe stale history as a new observation after a failed sync.
+  if (ingestError) return { ingestedDays, signals: 0, alerts: [], ingestError, skipped: 'sync-failed' };
 
-  const points = await getMetrics(store.id);
-  const signals = detectDrops(points, store.dropThresholdPct);
+  const today = dayKey(new Date(), store.timeZone);
+  const points = (await getMetrics(store.id)).filter((p) => p.date < today);
+  const signals = detectDrops(points, store.dropThresholdPct, { timeZone: store.timeZone, requireFresh: true });
   const created: Alert[] = [];
 
   for (const signal of signals) {
@@ -99,6 +109,7 @@ export async function runPipeline(store: Store): Promise<PipelineResult> {
       severity: signal.severity,
       cause: analysis.cause,
       confidence: analysis.confidence,
+      analysisSource: analysis.source,
       action: analysis.action,
       channelsSent: [],
     };

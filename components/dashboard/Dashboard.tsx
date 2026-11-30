@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { METRICS, DASHBOARD_NAV, STATUS_LINE, BRAND } from '@/lib/constants';
+import { useId, useState } from 'react';
+import { METRICS, DASHBOARD_NAV, STATUS_LINE, BRAND, ACTIVITY } from '@/lib/constants';
 import { Metric } from './Metric';
 import { SignalGraph } from './SignalGraph';
 import { ActivityFeed } from './ActivityFeed';
@@ -12,10 +12,8 @@ import { CinematicKPIs } from '@/components/motion/CinematicKPIs';
 const NAV_ICONS = [Layers, Activity, Cpu, Zap, GitBranch];
 
 /**
- * Per-tab view config for the interactive /app dashboard, indexed 1:1 with
- * DASHBOARD_NAV. Only read when `interactive` is set — non-interactive callers
- * (the landing SYSTEM section, the 3D still frame) keep the original Overview
- * snapshot, so nothing about those surfaces changes.
+ * Per-view config for the app and public interactive preview. The 3D still
+ * frame leaves interaction disabled.
  */
 const VIEWS = [
   { eyebrow: 'OVERVIEW', title: 'Revenue Intelligence', chartLabel: 'REVENUE VELOCITY · 30D', chartDelta: '-8.4%', seed: 11, dip: true, emphasis: 'revenue' },
@@ -49,9 +47,11 @@ export function Dashboard({
   animate = false,
   interactive = false,
   cinematicKPIs = false,
+  demo = false,
   series,
   chartLabel,
   chartDelta,
+  charts,
 }: {
   screen?: boolean;
   metrics?: KpiMetric[];
@@ -61,14 +61,15 @@ export function Dashboard({
   animate?: boolean;
   /**
    * Turn the sidebar nav into working tabs that switch the heading, chart and
-   * KPI focus. Opt-in and used only on /app — every other caller renders the
-   * static Overview snapshot exactly as before.
+   * KPI focus. Opt-in for the app and public product tour.
    */
   interactive?: boolean;
   /**
    * Triggers the cinematic KPI reveal moment on scroll.
    */
   cinematicKPIs?: boolean;
+  /** Public product tour; all figures and scenarios are illustrative. */
+  demo?: boolean;
   /**
    * The store's real series to plot, oldest first. When supplied the chart is
    * this data rather than the seeded illustration, and `chartLabel`/`chartDelta`
@@ -77,8 +78,10 @@ export function Dashboard({
   series?: number[];
   chartLabel?: string;
   chartDelta?: string;
+  charts?: { revenue: number[]; conversion: number[]; refunds: number[] };
 }) {
   const [tab, setTab] = useState(0);
+  const panelId = useId();
   const view = interactive ? VIEWS[tab] : null;
   /**
    * A `series` prop means the caller has real data to plot — including the case
@@ -87,6 +90,18 @@ export function Dashboard({
    * convincing curve for a store that has never had an order.
    */
   const hasSeries = series !== undefined;
+  const selectedSeries = hasSeries && interactive && tab > 1
+    ? tab === 2 ? charts?.conversion ?? [] : tab === 3 ? charts?.refunds ?? [] : []
+    : series;
+  const selectedLabel = hasSeries && interactive && tab > 1
+    ? tab === 2 ? 'GA4 PURCHASE RATE · 30D' : tab === 3 ? 'REFUND AMOUNT · 30D' : 'ALERT CHART UNAVAILABLE'
+    : chartLabel;
+  const demoActivity = demo && tab > 0
+    ? ACTIVITY.filter((item) => tab === 1 ? item.tag === 'SYNC' || item.tag === 'AUTO'
+      : tab === 2 ? item.text.toLowerCase().includes('checkout') || item.tag === 'AI'
+      : tab === 3 ? item.text.toLowerCase().includes('refund')
+      : item.tag === 'ALERT')
+    : undefined;
 
   return (
     <div
@@ -107,7 +122,7 @@ export function Dashboard({
             <span className="h-2 w-2 rounded-sm bg-ember" style={{ boxShadow: '0 0 10px rgb(var(--ember-rgb))' }} />
             <span className="display text-xs tracking-wider2">{brandName}</span>
           </div>
-          <nav className="flex flex-col gap-1">
+          <nav aria-label="Dashboard views" className="flex flex-col gap-1">
             {DASHBOARD_NAV.map((item, i) => {
               const Icon = NAV_ICONS[i];
               const active = interactive ? tab === i : i === 0;
@@ -122,14 +137,14 @@ export function Dashboard({
                   {active && <span className="ml-auto h-1 w-1 rounded-full bg-ember" />}
                 </>
               );
-              // Interactive only on /app; the landing SYSTEM section and the 3D
-              // still frame keep the original non-clickable spans untouched.
               return interactive ? (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setTab(i)}
                   aria-current={active ? 'page' : undefined}
+                  aria-controls={panelId}
+                  aria-label={item}
                   data-cursor="expand"
                   className={cn(cls, 'w-full text-left')}
                 >
@@ -153,29 +168,51 @@ export function Dashboard({
       </aside>
 
       {/* Main */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div id={panelId} className="flex min-w-0 flex-1 flex-col">
+        {interactive && (
+          <nav aria-label="Dashboard views on small screens" className="flex flex-wrap gap-1 border-b border-bone/[0.06] p-2 md:hidden">
+            {DASHBOARD_NAV.map((item, i) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setTab(i)}
+                aria-current={tab === i ? 'page' : undefined}
+                aria-controls={panelId}
+                className={cn('min-h-11 rounded-md px-3 text-xs transition-colors', tab === i ? 'bg-ember/10 text-ember-bright' : 'text-bone-soft hover:bg-bone/5')}
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+        )}
         {/* Topbar */}
         <div className="flex items-center justify-between border-b border-bone/[0.06] px-4 py-3">
           <div className="flex flex-col">
             <span className="tech-label text-bone-mute">
-              {view ? view.eyebrow : 'OVERVIEW'}
+              {view ? view.eyebrow : 'OVERVIEW'}{demo && ' · DEMO DATA'}
             </span>
-            <span className="display text-sm tracking-wide text-bone">
+            <span aria-live={interactive ? 'polite' : undefined} className="display text-sm tracking-wide text-bone">
               {view ? view.title : 'Revenue Intelligence'}
             </span>
           </div>
           <div className="hidden items-center gap-4 sm:flex">
+            {demo ? (
+              <span className="tech-label text-ember-bright">SAMPLE STORE</span>
+            ) : (
+              <>
             {statusLine.slice(1, 3).map((s) => (
               <div key={s.label} className="flex flex-col items-end">
                 <span className="tech-label text-bone-mute">{s.label}</span>
                 <span className="text-[0.7rem] text-ember-bright">{s.value}</span>
               </div>
             ))}
+              </>
+            )}
           </div>
         </div>
 
         {/* Body */}
-        <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+        <div data-lenis-prevent={interactive ? true : undefined} className={cn('flex min-h-0 flex-1 flex-col gap-3 p-4', interactive && 'overflow-y-auto')}>
           {/* KPI row */}
           <CinematicKPIs enabled={cinematicKPIs} className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {metrics.map(({ key, ...m }) => (
@@ -194,34 +231,42 @@ export function Dashboard({
             <div className="col-span-1 flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4 lg:col-span-2">
               <div className="mb-2 flex items-center justify-between">
                 <span className="tech-label text-bone-soft">
-                  {chartLabel ??
+                  {selectedLabel ??
                     (hasSeries ? 'NET REVENUE · 30D' : view ? view.chartLabel : 'REVENUE VELOCITY · 30D')}
                 </span>
                 <span className="text-[0.6875rem] text-ember-bright">
-                  {chartDelta ?? (hasSeries ? '—' : view ? view.chartDelta : '-8.4%')}
+                  {(hasSeries && tab > 1 ? '—' : chartDelta) ?? (hasSeries ? '—' : view ? view.chartDelta : '-8.4%')}
                 </span>
               </div>
               <div className="min-h-[90px] flex-1">
-                {hasSeries && series.length === 0 ? (
+                {hasSeries && selectedSeries?.length === 0 ? (
                   <div className="flex h-full items-center justify-center rounded border border-dashed border-bone/10">
                     <span className="tech-label text-bone-mute">
-                      NO DATA YET · WAITING FOR THE FIRST ORDER
+                      NO READINGS AVAILABLE FOR THIS VIEW
                     </span>
                   </div>
                 ) : (
                   <SignalGraph
                     key={hasSeries ? 'live' : view ? view.seed : 11}
                     seed={view ? view.seed : 11}
+                    points={demo ? 30 : undefined}
                     dip={hasSeries ? false : view ? view.dip : true}
-                    values={series}
+                    values={selectedSeries}
                     animate={animate}
+                    interactive={interactive && !hasSeries}
+                    label={view?.chartLabel ?? 'Revenue velocity'}
                   />
                 )}
               </div>
+              {demo && (
+                <p className="mt-3 text-xs leading-relaxed text-bone-mute">
+                  Illustrative trend index · Hover, touch, or focus the chart and use the arrow keys to explore.
+                </p>
+              )}
             </div>
             <div className="flex flex-col rounded-md border border-bone/[0.06] bg-bone/[0.015] p-4">
-              <span className="tech-label mb-2 text-bone-soft">ACTIVITY</span>
-              <ActivityFeed max={screen ? 4 : 5} items={activity} compact animate={animate} />
+              <span className="tech-label mb-2 text-bone-soft">{demo && tab === 4 ? 'EXAMPLE ALERTS' : 'ACTIVITY'}</span>
+              <ActivityFeed max={screen ? 4 : 5} items={demoActivity ?? activity} compact animate={animate} />
             </div>
           </div>
         </div>

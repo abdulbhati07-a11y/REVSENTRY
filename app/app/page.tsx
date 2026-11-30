@@ -36,6 +36,10 @@ type DashboardData = {
   };
   statusLine: { label: string; value: string }[];
   series: number[];
+  lastSyncedAt?: string;
+  syncError?: string;
+  shopDomain?: string;
+  charts?: { revenue: number[]; conversion: number[]; refunds: number[] };
 };
 
 /** How often the dashboard re-reads the store while it is on screen. */
@@ -126,8 +130,8 @@ export default function AppPage() {
                   : !connected
                     ? 'SAMPLE DATA · CONNECT YOUR STORE'
                     : hasData
-                      ? 'LIVE · SHOPIFY CONNECTED'
-                      : 'LIVE · AWAITING DATA · NO ORDERS YET'}
+                    ? data.live ? 'RECENT SYNC · COMPLETE DAYS' : 'HISTORY · SYNC REQUIRED'
+                    : 'AWAITING A SUCCESSFUL SYNC'}
               </TechnicalLabel>
               <Link
                 href="/alerts"
@@ -171,6 +175,14 @@ export default function AppPage() {
         )}
 
         {/* Main dashboard surface */}
+        {connected && (
+          <div role={data?.syncError ? 'alert' : undefined} className="mb-5 rounded-lg border border-bone/10 p-4 text-sm leading-relaxed text-bone-soft">
+            <p>Last successful sync: {data?.lastSyncedAt ? new Date(data.lastSyncedAt).toLocaleString() : 'Not verified'}.</p>
+            {data?.shopDomain && <a className="inline-block py-2 text-ember-bright underline" href={`/api/shopify/install?shop=${encodeURIComponent(data.shopDomain)}`}>Reconnect Shopify</a>}
+            {data?.syncError && <p>Sync failed: {data.syncError}</p>}
+            <p>Completed reporting days only. GA4 purchase conversion and Meta spend require their own connections; — means unavailable. Net order value includes tax and shipping, less successful refunds dated in the period, and is not Shopify’s net-sales or cash-flow report. Refund coverage is limited to orders Shopify permits this app to read. Thirty-day deltas require a full previous thirty-day period.</p>
+          </div>
+        )}
         <CinematicAnalyzerReveal>
           <GlassPanel accent glow className="p-2 sm:p-3">
             <div className="h-[560px] w-full sm:h-[620px]">
@@ -186,7 +198,8 @@ export default function AppPage() {
                  * tour a new customer is here to see.
                  */
                 series={connected ? data?.series ?? [] : undefined}
-                chartLabel={connected ? 'NET REVENUE · 30D' : undefined}
+                charts={connected ? data?.charts : undefined}
+                chartLabel={connected ? 'NET ORDER VALUE · 30D' : undefined}
                 chartDelta={connected ? (hasData ? revenueDelta : '—') : undefined}
                 animate
                 interactive

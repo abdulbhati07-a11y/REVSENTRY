@@ -1,5 +1,8 @@
 # REVSENTRY — Production Deployment
 
+For corrected daily metrics, GA4 + Meta setup, the additive schema migration,
+and reconnection verification, follow [CONNECTIONS.md](CONNECTIONS.md).
+
 Everything ships zero-dependency: auth, sessions, Shopify OAuth/ingestion, Stripe
 billing, drop detection, AI cause analysis and alert delivery are built on
 `node:crypto` + `fetch`. This runbook covers the provisioning each live

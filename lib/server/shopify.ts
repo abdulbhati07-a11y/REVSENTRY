@@ -7,6 +7,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from './env';
 import { upsertMetrics, updateStore } from './db';
 import type { MetricPoint, Store } from './types';
+import { dayKey, shiftDay } from './dates';
+import { enrichMetrics } from './storeAnalytics';
 
 /** Build the OAuth authorization URL to redirect a merchant to. */
 export function buildInstallUrl(shop: string, state: string): string {
@@ -321,13 +323,17 @@ export async function registerWebhooks(store: Store): Promise<string[]> {
 interface ShopifyOrder {
   created_at: string;
   total_price: string;
-  refunds?: { created_at: string; transactions?: { amount: string }[] }[];
+  currency?: string;
+  total_price_set?: { shop_money: { amount: string; currency_code: string } };
+  financial_status?: string;
+  cancelled_at?: string | null;
+  test?: boolean;
+  refunds?: { created_at: string; transactions?: {
+    amount: string; currency?: string; kind?: string; status?: string;
+    amount_set?: { shop_money: { amount: string; currency_code: string } };
+  }[] }[];
 }
 
-/**
- * Pull recent orders and aggregate them into daily MetricPoints, then persist.
- * Returns the number of days ingested.
- */
 /**
  * Pull recent orders and aggregate them into daily MetricPoints, then persist.
  * Returns the number of days ingested.
@@ -338,11 +344,30 @@ interface ShopifyOrder {
  * ingested rather than silently truncated. The first request applies the window
  * filter; later ones carry only `limit` + `page_info`, because the cursor already
  * encodes the original filters (Shopify rejects combining page_info with
- * created_at_min). Every order lands in the same `byDay` map, so a day split
+ * updated_at_min). Every order lands in the same `byDay` map, so a day split
  * across two pages still merges into one MetricPoint — never a duplicate row.
  */
 export async function ingestOrders(store: Store, days = 45): Promise<number> {
-  const since = new Date(Date.now() - days * 86400_000).toISOString();
+  // Refresh shop metadata on every reconciliation: currency/timezone changes
+  // must not silently change the units of an existing baseline.
+  const { data: metadata } = await adminRest<{ shop: { currency: string; iana_timezone: string } }>(store, 'shop.json?fields=currency,iana_timezone');
+  const { currency, iana_timezone: timeZone } = metadata.shop ?? {};
+  if (!currency || !timeZone) throw new Error('Shopify shop currency/timezone unavailable');
+  if (store.currency && store.currency !== currency) throw new Error('Store currency changed; rebuild metric history before resuming');
+  if (store.timeZone && store.timeZone !== timeZone) throw new Error('Store timezone changed; rebuild metric history before resuming');
+  store.currency = currency;
+  store.timeZone = timeZone;
+  const today = dayKey(new Date(), timeZone);
+  const first = shiftDay(today, -days);
+  const since = `${shiftDay(first, -1)}T00:00:00Z`;
+  const decimals = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  const scale = 10 ** decimals;
+  const amount = (raw: string, code?: string) => {
+    if (code !== currency) throw new Error('Shopify amount currency does not match store currency');
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) throw new Error('Invalid Shopify monetary amount');
+    return Math.round(n * scale);
+  };
 
   const byDay = new Map<string, MetricPoint>();
   const bump = (date: string): MetricPoint => {
@@ -354,35 +379,55 @@ export async function ingestOrders(store: Store, days = 45): Promise<number> {
     return p;
   };
 
+  // Explicit zeros are observations after a successful full reconciliation.
+  // Never write them before all Shopify pages have been read successfully.
+  for (let date = first; date <= today; date = shiftDay(date, 1)) bump(date);
   let path: string | null =
-    `orders.json?status=any&limit=250&created_at_min=${encodeURIComponent(since)}`;
+    `orders.json?status=any&limit=250&updated_at_min=${encodeURIComponent(since)}`;
   const seenCursors = new Set<string>();
 
   while (path) {
     const { data, link } = await adminRest<{ orders: ShopifyOrder[] }>(store, path);
+    if (!Array.isArray(data.orders)) throw new Error('Invalid Shopify orders response; reconciliation incomplete');
 
     for (const o of data.orders ?? []) {
-      const day = o.created_at.slice(0, 10);
-      const p = bump(day);
-      p.orders += 1;
-      p.revenue += parseFloat(o.total_price) || 0;
+      if (o.test || o.cancelled_at || !['paid', 'partially_refunded', 'refunded'].includes(o.financial_status ?? '')) continue;
+      const day = dayKey(new Date(o.created_at), timeZone);
+      if (day >= first && day <= today) {
+        const p = bump(day);
+        const money = o.total_price_set?.shop_money;
+        p.orders += 1;
+        p.revenue += amount(money?.amount ?? o.total_price, money?.currency_code ?? o.currency);
+      }
       for (const r of o.refunds ?? []) {
-        const rday = (r.created_at ?? o.created_at).slice(0, 10);
+        const rday = dayKey(new Date(r.created_at), timeZone);
+        if (rday < first || rday > today) continue;
         const rp = bump(rday);
-        rp.refunds += 1;
-        for (const t of r.transactions ?? []) rp.refundAmount += parseFloat(t.amount) || 0;
+        let refunded = 0;
+        for (const t of r.transactions ?? []) {
+          if (t.kind !== 'refund' || t.status !== 'success') continue;
+          const money = t.amount_set?.shop_money;
+          refunded += amount(money?.amount ?? t.amount, money?.currency_code ?? t.currency);
+        }
+        if (refunded > 0) { rp.refunds += 1; rp.refundAmount += refunded; }
       }
     }
 
     const cursor = nextPageInfo(link);
-    // End of list, or a cursor we have already followed — a repeated cursor means
-    // stop rather than loop, so echoing metadata cannot spin forever.
-    if (!cursor || seenCursors.has(cursor)) break;
+    // A repeated cursor is a failed reconciliation, never a successful partial
+    // report that would overwrite unread days with zero.
+    if (cursor && seenCursors.has(cursor)) throw new Error('Shopify repeated a pagination cursor; reconciliation incomplete');
+    if (!cursor) break;
     seenCursors.add(cursor);
     path = `orders.json?limit=250&page_info=${encodeURIComponent(cursor)}`;
   }
 
-  const points = [...byDay.values()];
-  if (points.length) await upsertMetrics(store.id, points);
+  const points = [...byDay.values()].map((p) => ({ ...p, revenue: (p.revenue - p.refundAmount) / scale, refundAmount: p.refundAmount / scale }));
+  await enrichMetrics(store, points);
+  await upsertMetrics(store.id, points);
+  const lastSyncedAt = new Date().toISOString();
+  await updateStore(store.id, { currency, timeZone, lastSyncedAt, syncError: '' });
+  store.lastSyncedAt = lastSyncedAt;
+  store.syncError = undefined;
   return points.length;
 }

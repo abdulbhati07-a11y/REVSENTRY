@@ -469,6 +469,7 @@ describe('repository mapping — metric points', () => {
       refund_amount: 0,
       sessions: 50,
       ad_spend: 5,
+      conversion_rate: null,
     });
   });
 

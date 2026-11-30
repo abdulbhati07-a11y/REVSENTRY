@@ -36,7 +36,8 @@ export async function GET() {
     deltaPct: a.deltaPct,
     severity: a.severity,
     cause: a.cause ?? null,
-    confidence: a.confidence ?? null,
+    confidence: null,
+    analysisSource: a.analysisSource ?? 'rules',
     action: a.action ?? null,
     channelsSent: a.channelsSent,
   }));

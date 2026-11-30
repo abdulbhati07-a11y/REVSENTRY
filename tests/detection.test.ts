@@ -167,7 +167,7 @@ describe('detection — orders', () => {
 
 describe('detection — conversion rate', () => {
   /** conversion = orders / sessions × 100 */
-  const conv = (o: number, s: number) => () => ({ orders: o, sessions: s });
+  const conv = (o: number, s: number) => () => ({ orders: o, sessions: s, conversionRate: s > 0 ? o / s * 100 : undefined });
 
   it('stays silent when conversion is flat', () => {
     const series = days(8, () => conv(10, 1000)());
@@ -363,6 +363,7 @@ describe('detection — historical data handling', () => {
       orders: i < 7 ? 100 : 70,
       refunds: i < 7 ? 1 : 4,
       sessions: 1000,
+      conversionRate: i < 7 ? 10 : 7,
     }));
     const metrics = detectDrops(series, THRESHOLD).map((s) => s.metric).sort();
     expect(metrics).toEqual(['conversion', 'orders', 'refundRate', 'revenue']);

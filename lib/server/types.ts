@@ -52,6 +52,10 @@ export interface Store {
   installedAt?: string;
   /** Detection sensitivity: percentage drop that trips an alert. */
   dropThresholdPct: number;
+  currency?: string;
+  timeZone?: string;
+  lastSyncedAt?: string;
+  syncError?: string;
 }
 
 /** One day of aggregated store metrics. */
@@ -62,6 +66,8 @@ export interface MetricPoint {
   refunds: number;
   refundAmount: number;
   sessions?: number;
+  /** GA4 sessions containing the purchase key event, as a percentage. */
+  conversionRate?: number;
   adSpend?: number;
 }
 
@@ -78,6 +84,7 @@ export interface Alert {
   severity: AlertSeverity;
   cause?: string;
   confidence?: number;
+  analysisSource?: 'ai' | 'rules';
   action?: string;
   channelsSent: string[];
 }

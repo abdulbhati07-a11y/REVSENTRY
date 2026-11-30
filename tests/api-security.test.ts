@@ -19,7 +19,7 @@
  */
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { User } from '@/lib/server/types';
+import type { MetricPoint, User } from '@/lib/server/types';
 import {
   TEST_PADDLE_ENV,
   TEST_SESSION_SECRET,
@@ -31,6 +31,10 @@ import {
 } from './helpers/support';
 
 afterAll(cleanupTempDirs);
+
+function recentDays(count: number, at: (index: number) => Partial<MetricPoint>) {
+  return days(count, at).map((p, i) => ({ ...p, date: new Date(Date.now() - (count - i) * 86400_000).toISOString().slice(0, 10) }));
+}
 
 /**
  * Stand-in for the signed session cookie. `vi.hoisted` lets the `vi.mock`
@@ -164,7 +168,7 @@ describe('GET /api/detect — Vercel Cron verb', () => {
     });
     await db.upsertMetrics(
       store.id,
-      days(8, (i) => ({ revenue: i < 7 ? 1000 : 700, orders: i < 7 ? 100 : 70 })),
+      recentDays(8, (i) => ({ revenue: i < 7 ? 1000 : 700, orders: i < 7 ? 100 : 70 })),
     );
     return store;
   }
@@ -259,7 +263,7 @@ describe('GET /api/detect — Vercel Cron verb', () => {
       installed_at: null,
       drop_threshold_pct: 12,
     });
-    const pointRows = days(8, (i) => ({
+    const pointRows = recentDays(8, (i) => ({
       revenue: i < 7 ? 1000 : 700,
       orders: i < 7 ? 100 : 70,
     })).map((p) => ({ ...p, refund_amount: 0, sessions: null, ad_spend: null }));
