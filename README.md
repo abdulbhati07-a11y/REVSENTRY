@@ -291,3 +291,7 @@ Building REVSENTRY is helping me strengthen my web development experience throug
 [GitHub profile](https://github.com/abdulbhati07-a11y) · [Project repository](https://github.com/abdulbhati07-a11y/REVSENTRY)
 
 Feedback on the interface, developer experience, and product workflow is welcome through the repository's discussions and issues where enabled.
+
+## License
+
+Original source code is released under the [MIT License](LICENSE). Third-party dependencies, assets, and provider trademarks retain their respective licenses and ownership. Using the source does not grant access to connected Shopify stores, billing accounts, or other provider services; configure your own authorized integrations.
